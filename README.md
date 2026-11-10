@@ -74,7 +74,7 @@ qr_app/
     controller.py             输入、生成、保存、清除等事件
     preview.py                保留白边、按整数模块缩放预览
     dialogs.py                Information 与系统保存对话框
-    resources/theme.qss       桌面工作台主题
+    resources/theme.qss       黑白灰桌面主题
 ```
 
 ```mermaid

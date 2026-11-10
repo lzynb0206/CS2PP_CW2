@@ -26,7 +26,7 @@ class QRPreview(QWidget):
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor("#ffffff"))
         if self._image.isNull():
-            painter.setPen(QColor("#7a8b9e"))
+            painter.setPen(QColor("#888888"))
             painter.drawText(self.rect(), Qt.AlignCenter, "等待生成二维码\n输入文字后点击「生成二维码」")
             return
         module_size = max(1, (min(self.width(), self.height()) - 20) // 29)

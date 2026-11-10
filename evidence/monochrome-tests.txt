@@ -1,0 +1,20 @@
+Matplotlib is building the font cache; this may take a moment.
+test_changed_input_invalidates_old_result (test_desktop.DesktopTests.test_changed_input_invalidates_old_result) ... qt.qpa.fonts: Populating font family aliases took 24 ms. Replace uses of missing font family "Monospace" with one that exists to avoid this cost.
+ok
+test_generate_has_image_matrix_and_log (test_desktop.DesktopTests.test_generate_has_image_matrix_and_log) ... ok
+test_invalid_input_retains_log_and_recovers (test_desktop.DesktopTests.test_invalid_input_retains_log_and_recovers) ... ok
+test_latin1_and_whitespace_are_preserved (test_desktop.DesktopTests.test_latin1_and_whitespace_are_preserved) ... ok
+test_native_save_actions_export_correct_files (test_desktop.DesktopTests.test_native_save_actions_export_correct_files) ... ok
+test_samples_clear_and_information (test_desktop.DesktopTests.test_samples_clear_and_information) ... This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+ok
+test_save_cancel_and_write_failure (test_desktop.DesktopTests.test_save_cancel_and_write_failure) ... ok
+test_default_suffix_and_cancel (test_dialogs.DialogTests.test_default_suffix_and_cancel) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.470s
+
+OK

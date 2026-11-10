@@ -3,7 +3,7 @@
 from pathlib import Path
 import sys
 
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QApplication
 
 from qr_app import __version__
@@ -12,6 +12,26 @@ from qr_app.gui.window import MainWindow
 
 def apply_theme(app: QApplication) -> None:
     app.setStyle("Fusion")
+    # Set native control defaults too, so an OS dark/accent theme cannot leak
+    # blue highlights or dark popup backgrounds into the monochrome widgets.
+    palette = QPalette()
+    for role, color in {
+        QPalette.Window: "#f5f5f5", QPalette.WindowText: "#242424",
+        QPalette.Base: "#ffffff", QPalette.AlternateBase: "#f5f5f5",
+        QPalette.Text: "#303030", QPalette.Button: "#f7f7f7",
+        QPalette.ButtonText: "#333333", QPalette.Highlight: "#303030",
+        QPalette.HighlightedText: "#ffffff", QPalette.PlaceholderText: "#929292",
+        QPalette.ToolTipBase: "#262626", QPalette.ToolTipText: "#ffffff",
+        QPalette.Light: "#ffffff", QPalette.Midlight: "#eeeeee",
+        QPalette.Mid: "#b8b8b8", QPalette.Dark: "#777777",
+        QPalette.Shadow: "#333333", QPalette.Link: "#333333",
+        QPalette.LinkVisited: "#666666",
+        QPalette.Accent: "#333333", QPalette.BrightText: "#000000",
+    }.items():
+        palette.setColor(role, QColor(color))
+    palette.setColor(QPalette.Disabled, QPalette.Text, QColor("#aaaaaa"))
+    palette.setColor(QPalette.Disabled, QPalette.ButtonText, QColor("#aaaaaa"))
+    app.setPalette(palette)
     app.setFont(QFont("PingFang SC" if sys.platform == "darwin" else "Microsoft YaHei", 11))
     app.setStyleSheet((Path(__file__).parent / "resources" / "theme.qss").read_text(encoding="utf-8"))
 
