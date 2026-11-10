@@ -1,0 +1,2 @@
+2026-11-10 16:01:41.067 Python[44503:37237908] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+PASS: Qt widget generation, matrix tab, Information, partial error log and compact window captured.

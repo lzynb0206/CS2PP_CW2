@@ -1,25 +1,18 @@
-"""Independent PDF matrix oracle, payload recovery, input boundaries and HTTP flow."""
+"""Independent PDF matrix oracle, payload recovery, input boundaries."""
 
-import base64
 from io import BytesIO
-import json
 from pathlib import Path
 import struct
-import threading
 import unittest
-import urllib.error
-import urllib.request
-from http.server import HTTPServer
 
 import numpy as np
 from matplotlib.image import imread
 
-from qr_core import (
+from qr_app.core.encoder import (
     DEMO_TEXTS, EncodingLog, QRInputError, data_positions, format_bits,
     function_patterns, generate_qr,
 )
-from qr_image import png_bytes
-from web_app import QRHandler
+from qr_app.core.render import png_bytes
 
 
 class EncodingTests(unittest.TestCase):
@@ -80,55 +73,5 @@ class EncodingTests(unittest.TestCase):
         np.testing.assert_array_equal(sampled, matrix)
 
 
-class WebFlowTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.server = HTTPServer(("127.0.0.1", 0), QRHandler)
-        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
-        cls.thread.start()
-        cls.base = f"http://127.0.0.1:{cls.server.server_port}"
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.server.shutdown()
-        cls.server.server_close()
-        cls.thread.join()
-
-    def request(self, text, origin=None):
-        headers = {"Content-Type": "application/json"}
-        if origin:
-            headers["Origin"] = origin
-        req = urllib.request.Request(self.base + "/api/generate",
-                                     data=json.dumps({"text": text}).encode(), headers=headers)
-        try:
-            response = urllib.request.urlopen(req, timeout=5)
-        except urllib.error.HTTPError as exc:
-            response = exc
-        with response:
-            return response.status, json.load(response)
-
-    def test_form_and_image_generation(self):
-        with urllib.request.urlopen(self.base) as response:
-            html = response.read().decode()
-            self.assertIn('id="information"', html)
-            self.assertIn('id="download"', html)
-            self.assertEqual(response.headers['Cache-Control'], 'no-store')
-        status, data = self.request("known", origin=self.base)
-        self.assertEqual(status, 200)
-        self.assertEqual(base64.b64decode(data['png']), png_bytes(generate_qr('known').matrix))
-        self.assertIn('SUCCESS', data['log'])
-
-    def test_invalid_inputs_then_recovery(self):
-        for text in ("", DEMO_TEXTS[3], DEMO_TEXTS[4]):
-            status, data = self.request(text)
-            self.assertEqual(status, 422)
-            self.assertIn('ERROR', data['log'])
-            self.assertNotIn('png', data)
-        self.assertEqual(self.request('known')[0], 200)
-
-    def test_foreign_origin_is_rejected(self):
-        self.assertEqual(self.request('known', origin='https://example.com')[0], 403)
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

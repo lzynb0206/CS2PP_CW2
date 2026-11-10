@@ -6,4 +6,7 @@ if [[ ! -x .venv/bin/python ]]; then
   exit 1
 fi
 export MPLCONFIGDIR="$PWD/.mplconfig"
-.venv/bin/python main.py --web --open-browser
+.venv/bin/python main.py
+if [[ $? -ne 0 ]]; then
+  read '?启动失败，请查看上方提示。按回车退出。'
+fi

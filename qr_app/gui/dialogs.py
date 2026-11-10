@@ -1,0 +1,60 @@
+"""Native export dialogs and user-facing information; no browser components."""
+
+from pathlib import Path
+
+from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFileDialog, QTextBrowser, QVBoxLayout
+
+INFORMATION = """使用方法
+在左侧输入文字，点击「生成二维码」，随后可保存 PNG 图片或编码日志。
+也可从下拉列表载入作业指定样例。修改输入后，旧结果会清空，避免误存。
+
+数据表示
+本版本固定使用 Version 1、L 级纠错、Byte Mode 和掩码 0。
+ISO-8859-1 默认字符集，每条内容最多 17 字节。21 × 21 数字矩阵中，
+0 是白色，1 是黑色。图片周围保留 4 个模块宽度的白色边界以便扫描。
+
+输入处理与完整性
+输入中的空格和换行原样保留，不会自动删除或替换文字。
+空输入、不能用 ISO-8859-1 编码的字符（例如中文、希腊字母）和超长输入
+都会明确报错。失败时仍可查看和保存已经完成的编码步骤。
+界面将输入和日志作为纯文本处理，不会执行输入内容。
+Reed–Solomon 纠错用于恢复扫码时的部分损坏，不是数据加密或真实性验证。
+
+隐私与安全
+全部计算在本机完成；程序不连接网络，也不自动保存输入历史。
+只有你主动保存时才写入文件。日志和二维码图片可能包含敏感信息，
+分享前请检查。清除或关闭窗口会丢弃当前内存中的输入和结果。
+二维码可能指向钓鱼网站。扫码后请先检查链接；本程序不验证链接安全性。
+
+版本范围
+本版本不支持版本/纠错等级切换、最佳掩码选择、外观定制或图片解码。
+命令行仍可使用：python main.py --cli
+"""
+
+
+class InformationDialog(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Information · 使用与数据说明")
+        self.resize(680, 570)
+        layout = QVBoxLayout(self)
+        self.text = QTextBrowser()
+        self.text.setPlainText(INFORMATION)
+        self.text.setOpenExternalLinks(False)
+        layout.addWidget(self.text)
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+
+def choose_export_path(parent, image: bool) -> Path | None:
+    """Qt supplies suffix handling and an overwrite confirmation before accepting."""
+    dialog = QFileDialog(parent, "保存二维码图片" if image else "保存编码日志")
+    dialog.setAcceptMode(QFileDialog.AcceptSave)
+    dialog.setFileMode(QFileDialog.AnyFile)
+    dialog.setNameFilter("PNG 图片 (*.png)" if image else "文本日志 (*.txt)")
+    dialog.setDefaultSuffix("png" if image else "txt")
+    dialog.selectFile("qr.png" if image else "qr_log.txt")
+    if dialog.exec() != QDialog.Accepted:
+        return None
+    return Path(dialog.selectedFiles()[0])

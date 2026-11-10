@@ -1,7 +1,6 @@
 """Render binary modules with matplotlib, preserving a four-module quiet zone."""
 
 from io import BytesIO
-from pathlib import Path
 
 import numpy as np
 from matplotlib import image as mpl_image
@@ -18,8 +17,3 @@ def png_bytes(matrix: np.ndarray, scale: int = 16) -> bytes:
     output = BytesIO()
     mpl_image.imsave(output, pixels, cmap="gray_r", vmin=0, vmax=1, format="png")
     return output.getvalue()
-
-
-def save_png(matrix: np.ndarray, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(png_bytes(matrix))

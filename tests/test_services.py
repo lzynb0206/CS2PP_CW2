@@ -1,0 +1,54 @@
+"""Shared service behavior, explicit exports and CLI entry-point compatibility."""
+
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from qr_app.app import main
+from qr_app.services.files import export_image, export_log
+from qr_app.services.generation import generate
+
+
+class ServiceTests(unittest.TestCase):
+    def test_success_and_failure_exports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            success = generate("known")
+            export_image(success, folder / "known.png")
+            self.assertEqual((folder / "known.png").read_bytes(), success.png)
+            failure = generate("From α to ɷ...")
+            self.assertFalse(failure.successful)
+            export_log(failure, folder / "failure.txt")
+            self.assertIn("Encodable prefix", (folder / "failure.txt").read_text())
+            with self.assertRaises(ValueError):
+                export_image(failure, folder / "invalid.png")
+            self.assertFalse((folder / "invalid.png").exists())
+
+    def test_failed_replace_preserves_existing_file_and_cleans_temp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "saved.png"
+            path.write_bytes(b"previous file")
+            with patch("qr_app.services.files.os.replace", side_effect=OSError("disk failure")):
+                with self.assertRaises(OSError):
+                    export_image(generate("known"), path)
+            self.assertEqual(path.read_bytes(), b"previous file")
+            self.assertEqual(list(Path(directory).iterdir()), [path])
+
+    def test_cli_input_and_error_exit_codes(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            folder = Path(directory)
+            with patch("builtins.input", return_value="known"):
+                self.assertEqual(main(["--cli", "--output", str(folder / "qr.png")]), 0)
+            self.assertTrue((folder / "qr.png").exists())
+            self.assertEqual(main(["--text", "α", "--log", str(folder / "error.txt")]), 2)
+            self.assertIn("ERROR", (folder / "error.txt").read_text())
+
+    def test_demo_exports_match_v1(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            self.assertEqual(main(["--demo", "--demo-dir", directory]), 0)
+            for source in (root / "demos").iterdir():
+                self.assertEqual((Path(directory) / source.name).read_bytes(), source.read_bytes())

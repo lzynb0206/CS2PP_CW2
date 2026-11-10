@@ -1,0 +1,39 @@
+"""Application entry point: desktop by default, explicit CLI and demo modes."""
+
+import argparse
+from pathlib import Path
+import sys
+
+from qr_app import __version__
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=f"QR Workbench {__version__}: native desktop + CLI")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--gui", action="store_true", help="Open the desktop window (default)")
+    mode.add_argument("--cli", action="store_true", help="Read text interactively at the command line")
+    mode.add_argument("--text", help="Encode exact text using the CLI")
+    mode.add_argument("--demo", action="store_true", help="Generate five coursework demonstration logs")
+    parser.add_argument("--output", type=Path, default=Path("output/qr.png"))
+    parser.add_argument("--log", type=Path, help="Explicitly save the encoding trace, including input")
+    parser.add_argument("--demo-dir", type=Path, default=Path("demos"))
+    parser.add_argument("--version", action="version", version=__version__)
+    args = parser.parse_args(argv)
+    try:
+        if args.demo:
+            from qr_app.cli import run_demos
+            return run_demos(args.demo_dir)
+        if args.cli or args.text is not None:
+            from qr_app.cli import run_cli
+            return run_cli(args.text, args.output, args.log)
+        from qr_app.gui.application import run_desktop
+        return run_desktop()
+    except ModuleNotFoundError as exc:
+        print(f"Missing dependency: {exc.name}. Run: python -m pip install -r requirements.txt", file=sys.stderr)
+        return 1
+    except (OSError, EOFError) as exc:
+        print(f"Unable to complete request: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nStopped.")
+        return 130

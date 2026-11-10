@@ -1,0 +1,36 @@
+"""Crisp QR preview: integer module sizing with the PNG's quiet zone intact."""
+
+from PySide6.QtCore import QRect, Qt
+from PySide6.QtGui import QColor, QPainter, QPixmap
+from PySide6.QtWidgets import QWidget
+
+
+class QRPreview(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setMinimumSize(220, 220)
+        self.setAccessibleName("二维码预览")
+        self._image = QPixmap()
+
+    def set_png(self, png: bytes | None) -> None:
+        self._image = QPixmap()
+        if png is not None and not self._image.loadFromData(png, "PNG"):
+            raise ValueError("Unable to display the generated PNG.")
+        self.update()
+
+    @property
+    def has_image(self) -> bool:
+        return not self._image.isNull()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#ffffff"))
+        if self._image.isNull():
+            painter.setPen(QColor("#7a8b9e"))
+            painter.drawText(self.rect(), Qt.AlignCenter, "等待生成二维码\n输入文字后点击「生成二维码」")
+            return
+        module_size = max(1, (min(self.width(), self.height()) - 20) // 29)
+        edge = module_size * 29
+        target = QRect((self.width() - edge) // 2, (self.height() - edge) // 2, edge, edge)
+        painter.setRenderHint(QPainter.SmoothPixmapTransform, False)
+        painter.drawPixmap(target, self._image)
