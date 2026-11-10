@@ -1,0 +1,203 @@
+"""Version 1-L byte-mode QR encoding, implemented without a QR library.
+
+References: CS2PP_CW2.pdf pp. 3-4, 13 and Thonky's QR Code Tutorial:
+https://www.thonky.com/qr-code-tutorial/
+Only Reed-Solomon arithmetic is delegated to reedsolo, as required.
+"""
+
+from dataclasses import dataclass, field
+
+import numpy as np
+from reedsolo import RSCodec
+
+SIZE = 21
+DATA_CODEWORDS = 19
+ECC_CODEWORDS = 7
+MAX_BYTES = 17
+DEMO_TEXTS = (
+    "known",
+    "We've succeeded!",
+    "~¡256_-_aA&ñ",
+    "From α to ɷ...",
+    "Sugarplum_Fairy_Nightmare",
+)
+
+
+@dataclass
+class EncodingLog:
+    """Collect annotated steps, including partial work before a failure."""
+
+    entries: list[str] = field(default_factory=list)
+
+    def add(self, label: str, value: object) -> None:
+        self.entries.append(f"[{label}]\n{value}")
+
+    def text(self) -> str:
+        return "\n\n".join(self.entries) + "\n"
+
+
+class QRInputError(ValueError):
+    """A user input cannot be represented by the supported QR specification."""
+
+
+@dataclass
+class QRResult:
+    matrix: np.ndarray
+    data: bytes
+    ecc: bytes
+    log: EncodingLog
+
+
+def matrix_text(matrix: np.ndarray) -> str:
+    """Display row-major modules: 0 is white and 1 is black."""
+    return "\n".join(" ".join(str(int(bit)) for bit in row) for row in matrix)
+
+
+def format_bits(level: str, mask: int) -> int:
+    """Compute BCH(15,5) format information, then XOR the fixed format mask.
+
+    https://www.thonky.com/qr-code-tutorial/format-version-information
+    This function supports all format combinations; the encoder uses L/0 only.
+    """
+    levels = {"L": 1, "M": 0, "Q": 3, "H": 2}
+    if level not in levels or type(mask) is not int or not 0 <= mask <= 7:
+        raise ValueError("Expected level L/M/Q/H and mask integer 0..7.")
+    header = (levels[level] << 3) | mask
+    remainder = header << 10
+    generator = 0b10100110111
+    while remainder.bit_length() >= generator.bit_length():
+        remainder ^= generator << (remainder.bit_length() - generator.bit_length())
+    return ((header << 10) | remainder) ^ 0b101010000010010
+
+
+def format_positions() -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    """Return both copies' (row, column) positions, least-significant bit first."""
+    first = [(r, 8) for r in range(6)] + [(7, 8), (8, 8), (8, 7)]
+    first += [(8, c) for c in range(5, -1, -1)]
+    second = [(8, c) for c in range(20, 12, -1)]
+    second += [(r, 8) for r in range(14, 21)]
+    return first, second
+
+
+def function_patterns() -> tuple[np.ndarray, np.ndarray]:
+    """Construct fixed patterns and reserve format cells separately from data.
+
+    Version 1 has no alignment patterns or version-information blocks.
+    https://www.thonky.com/qr-code-tutorial/module-placement-matrix
+    """
+    matrix = np.zeros((SIZE, SIZE), dtype=np.uint8)
+    reserved = np.zeros((SIZE, SIZE), dtype=bool)
+    for top, left in ((0, 0), (0, 14), (14, 0)):
+        for dr in range(-1, 8):
+            for dc in range(-1, 8):
+                row, col = top + dr, left + dc
+                if 0 <= row < SIZE and 0 <= col < SIZE:
+                    reserved[row, col] = True
+                    if 0 <= dr < 7 and 0 <= dc < 7:
+                        matrix[row, col] = int(
+                            dr in (0, 6) or dc in (0, 6)
+                            or (2 <= dr <= 4 and 2 <= dc <= 4)
+                        )
+    for i in range(8, 13):
+        matrix[6, i] = matrix[i, 6] = int(i % 2 == 0)
+        reserved[6, i] = reserved[i, 6] = True
+    for positions in format_positions():
+        for row, col in positions:
+            reserved[row, col] = True
+    matrix[13, 8] = 1
+    reserved[13, 8] = True
+    return matrix, reserved
+
+
+def data_positions(reserved: np.ndarray):
+    """Yield writable modules in the two-column zigzag, skipping timing column 6."""
+    right, upwards = SIZE - 1, True
+    while right > 0:
+        if right == 6:
+            right -= 1
+        rows = range(SIZE - 1, -1, -1) if upwards else range(SIZE)
+        for row in rows:
+            for col in (right, right - 1):
+                if not reserved[row, col]:
+                    yield row, col
+        upwards = not upwards
+        right -= 2
+
+
+def generate_qr(text: str, log: EncodingLog | None = None) -> QRResult:
+    """Encode one unmodified ISO-8859-1 string; reject unsupported data explicitly."""
+    if log is None:
+        log = EncodingLog()
+    log.add("Specification", "Version 1 | ECC L | Byte mode 0100 | ISO-8859-1 | Mask 0")
+    log.add("Input (repr; whitespace is preserved)", repr(text))
+    try:
+        if not isinstance(text, str):
+            raise QRInputError("Input must be text.")
+        if not text:
+            raise QRInputError("Enter at least one character.")
+        try:
+            payload = text.encode("iso-8859-1", errors="strict")
+        except UnicodeEncodeError as exc:
+            prefix = text[:exc.start].encode("iso-8859-1")
+            log.add("Encodable prefix bytes (hex)", prefix.hex(" "))
+            raise QRInputError(
+                f"Character {text[exc.start]!r} at position {exc.start + 1} "
+                "is not supported by ISO-8859-1; input was not changed."
+            ) from exc
+        log.add("Payload bytes (decimal)", list(payload))
+        log.add("Byte count", len(payload))
+        payload_bits = "".join(f"{byte:08b}" for byte in payload)
+        log.add("Payload bits", payload_bits)
+        if len(payload) > MAX_BYTES:
+            raise QRInputError(
+                f"Version 1-L byte mode accepts at most {MAX_BYTES} bytes; "
+                f"received {len(payload)}."
+            )
+        mode, count = "0100", f"{len(payload):08b}"
+        log.add("Mode and 8-bit byte count", f"{mode} {count}")
+        bits = mode + count + payload_bits
+        terminator = "0" * min(4, DATA_CODEWORDS * 8 - len(bits))
+        bits += terminator
+        alignment = "0" * (-len(bits) % 8)
+        bits += alignment
+        log.add("Terminator and byte-boundary zero padding", repr((terminator, alignment)))
+        data = bytearray(int(bits[i:i + 8], 2) for i in range(0, len(bits), 8))
+        padding = []
+        while len(data) < DATA_CODEWORDS:
+            pad = (0xEC, 0x11)[len(padding) % 2]
+            data.append(pad)
+            padding.append(pad)
+        log.add("Alternating pad codewords", padding)
+        log.add("19 data codewords (decimal)", list(data))
+        log.add("19 data codewords (binary)", " ".join(f"{b:08b}" for b in data))
+        # QR uses GF(256), primitive polynomial 0x11D, generator 2, first root 0.
+        complete = bytes(RSCodec(7, nsize=255, fcr=0, prim=0x11D, generator=2).encode(data))
+        ecc = complete[DATA_CODEWORDS:]
+        log.add("7 Reed-Solomon ECC codewords (decimal)", list(ecc))
+        message = "".join(f"{byte:08b}" for byte in complete)
+        log.add("Final 26 codewords / 208 bits (data followed by ECC)", message)
+        matrix, reserved = function_patterns()
+        positions = list(data_positions(reserved))
+        if len(positions) != len(message):
+            raise RuntimeError("Internal QR layout does not match the 208-bit message.")
+        log.add("Reserved modules (1 = fixed/format; not masked)", matrix_text(reserved))
+        log.add("Layout", "21 x 21; no alignment pattern in Version 1; dark module row 13, col 8")
+        for (row, col), bit in zip(positions, message, strict=True):
+            matrix[row, col] = int(bit)
+        log.add("Before data masking (format cells still zero)", matrix_text(matrix))
+        row_indices, col_indices = np.indices(matrix.shape)
+        mask = ((row_indices + col_indices) % 2 == 0) & ~reserved
+        log.add("Mask 0 applied only to data/ECC cells", matrix_text(mask))
+        matrix[mask] ^= 1
+        log.add("After data masking (format cells still zero)", matrix_text(matrix))
+        information = format_bits("L", 0)
+        for copy in format_positions():
+            for bit_index, (row, col) in enumerate(copy):
+                matrix[row, col] = (information >> bit_index) & 1
+        log.add("Computed format bits, most significant first", f"{information:015b}")
+        log.add("Final QR matrix: 0 white, 1 black", matrix_text(matrix))
+        log.add("Result", "SUCCESS")
+        return QRResult(matrix, bytes(data), ecc, log)
+    except QRInputError as exc:
+        log.add("Result", f"ERROR: {exc}")
+        raise

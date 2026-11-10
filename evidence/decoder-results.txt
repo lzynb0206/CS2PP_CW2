@@ -1,0 +1,3 @@
+PASS demo_1.png: ["known"]
+PASS demo_2.png: ["We\'ve succeeded!"]
+PASS demo_3.png: ["~¡256_-_aA&ñ"]

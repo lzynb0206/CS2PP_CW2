@@ -1,0 +1,1 @@
+PASS: browser generation, PNG download, Information, character/capacity errors, recovery, responsive layout, clear; no JavaScript errors.

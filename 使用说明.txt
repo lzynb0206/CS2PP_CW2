@@ -1,0 +1,26 @@
+二维码基础版 1.0
+
+1. 在 Mac 上双击“启动二维码.command”。保持打开的终端运行。
+2. 浏览器打开 http://127.0.0.1:8765 。
+3. 输入 known 并点击 Generate QR，即可显示二维码。
+4. 点击 Save PNG 保存图片；Information 查看使用与数据说明。
+5. 展开 Encoding log 查看每步编码、纠错码和矩阵；可下载日志。
+6. 在终端按 Control+C 停止服务。
+
+支持 1–17 字节的 ISO-8859-1 文字，保留输入中的空格。
+中文、希腊字母以及超长文字会明确报错。成功后修改文字会清除旧二维码。
+基本规格固定为 Version 1、L 级纠错、掩码 0。
+
+运行命令（在本文件夹的终端中）：
+.venv/bin/python main.py
+.venv/bin/python main.py --text known --log output/known.txt
+.venv/bin/python main.py --demo
+.venv/bin/python -m unittest discover -s tests -v
+
+demos/ 内含作业的五个指定样例日志和三张成功生成的图片。
+evidence/ 内含测试结果与网页截图；docs/ 内含 PDF 要求原文。
+README.md 说明程序结构、环境、已实现范围和待完成部分。
+
+如果更换电脑，请使用 Python 3.13.9 创建虚拟环境，并安装 requirements.txt。
+本项目直接使用的第三方库只有作业指定的 numpy、reedsolo、matplotlib。
+这三个库自身需要的底层依赖由 pip 自动安装。
