@@ -48,3 +48,6 @@ QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: t
 QMenuBar, QMenu { background: #ffffff; color: #333333; }
 QMenu::item:selected, QMenuBar::item:selected { background: #ededed; }
 QToolTip { background: #262626; color: #ffffff; border: none; padding: 5px; }
+QLabel#historySummary { color: #222222; background: #ffffff; border: 1px solid #e1e1e1; border-radius: 8px; padding: 16px; font-size: 18px; font-weight: 600; }
+QTableView { color: #303030; background: #ffffff; alternate-background-color: #f7f7f7; gridline-color: #ededed; border: 1px solid #dedede; selection-background-color: #303030; selection-color: #ffffff; }
+QHeaderView::section { background: #f3f3f3; color: #555555; padding: 8px; border: none; border-bottom: 1px solid #dddddd; }

@@ -5,16 +5,19 @@ from PySide6.QtWidgets import QMessageBox
 
 from qr_app.core.encoder import MAX_BYTES, matrix_text
 from qr_app.gui.dialogs import InformationDialog, choose_export_path
+from qr_app.gui.history import HistoryDialog
 from qr_app.services.files import export_image, export_log
 from qr_app.services.generation import generate
 
 
 class WorkbenchController(QObject):
-    def __init__(self, window):
+    def __init__(self, window, history_store):
         super().__init__(window)
         self.window = window
         self.outcome = None
         self.information_dialog = None
+        self.history_store = history_store
+        self.history_dialog = None
         window.generate_button.clicked.connect(self.generate)
         window.clear_button.clicked.connect(self.clear)
         window.load_sample_button.clicked.connect(self.load_sample)
@@ -22,6 +25,7 @@ class WorkbenchController(QObject):
         window.save_image_button.clicked.connect(self.save_image)
         window.save_log_button.clicked.connect(self.save_log)
         window.information_button.clicked.connect(self.show_information)
+        window.history_button.clicked.connect(self.show_history)
 
     def reset_result(self):
         self.outcome = None
@@ -48,12 +52,13 @@ class WorkbenchController(QObject):
     def generate(self):
         self.reset_result()
         try:
-            self.outcome = generate(self.window.input_text())
+            self.outcome = generate(self.window.input_text(), history=self.history_store)
             self.window.trace.setPlainText(self.outcome.log.text())
             self.window.save_log_button.setEnabled(True)
             if not self.outcome.successful:
                 self.window.result_badge.setText("生成失败")
                 self.window.set_status(f"生成失败 · {self.outcome.error}", error=True)
+                self.update_history()
                 return
             self.window.preview.set_png(self.outcome.png)
             self.window.matrix_view.setPlainText(matrix_text(self.outcome.qr.matrix))
@@ -61,10 +66,27 @@ class WorkbenchController(QObject):
             self.window.save_action.setEnabled(True)
             self.window.result_badge.setText("生成成功")
             self.window.set_status("生成成功 · 可扫描预览或保存 PNG；日志已记录完整编码过程。")
+            self.update_history()
         except (OSError, ValueError, RuntimeError) as exc:
             self.reset_result()
             self.window.result_badge.setText("生成失败")
             self.window.set_status(f"无法生成二维码 · {exc}", error=True)
+
+    def update_history(self):
+        if self.outcome.history_error:
+            self.window.set_status(self.window.status.text() + "\n历史未保存 · " + self.outcome.history_error, error=True)
+        if self.history_dialog is not None and self.history_dialog.isVisible():
+            self.history_dialog.refresh()
+
+    @Slot()
+    def show_history(self):
+        if self.history_dialog is None:
+            self.history_dialog = HistoryDialog(self.history_store, self.window)
+        else:
+            self.history_dialog.refresh()
+        self.history_dialog.show()
+        self.history_dialog.raise_()
+        self.history_dialog.activateWindow()
 
     @Slot()
     def clear(self):

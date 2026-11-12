@@ -1,6 +1,7 @@
 """Capture actual Qt widgets for development evidence: python -m tools.capture_desktop."""
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
@@ -8,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 
 from qr_app.gui.application import apply_theme
 from qr_app.gui.window import MainWindow
+from qr_app.services.history import HistoryStore
 
 
 def main():
@@ -15,7 +17,8 @@ def main():
     destination.mkdir(exist_ok=True)
     app = QApplication([])
     apply_theme(app)
-    window = MainWindow()
+    temporary = TemporaryDirectory()
+    window = MainWindow(HistoryStore(Path(temporary.name) / "history.csv"))
     window.show()
     QTest.qWait(200)
     window.text_input.setPlainText("known")
@@ -44,6 +47,7 @@ def main():
     QTest.qWait(100)
     window.grab().save(str(destination / "desktop-compact.png"))
     window.close()
+    temporary.cleanup()
     print("PASS: Qt widget generation, matrix tab, Information, partial error log and compact window captured.")
 
 

@@ -10,6 +10,7 @@ from unittest.mock import patch
 from qr_app.app import main
 from qr_app.services.files import export_image, export_log
 from qr_app.services.generation import generate
+from qr_app.services.history import HistoryStore
 
 
 class ServiceTests(unittest.TestCase):
@@ -41,14 +42,17 @@ class ServiceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
             folder = Path(directory)
             with patch("builtins.input", return_value="known"):
-                self.assertEqual(main(["--cli", "--output", str(folder / "qr.png")]), 0)
+                self.assertEqual(main(["--cli", "--output", str(folder / "qr.png"), "--history-file", str(folder / "history.csv")]), 0)
             self.assertTrue((folder / "qr.png").exists())
-            self.assertEqual(main(["--text", "α", "--log", str(folder / "error.txt")]), 2)
+            self.assertEqual(main(["--text", "α", "--log", str(folder / "error.txt"), "--history-file", str(folder / "history.csv")]), 2)
             self.assertIn("ERROR", (folder / "error.txt").read_text())
+            records = HistoryStore(folder / "history.csv").read()
+            self.assertEqual(records["success"].tolist(), ["true", "false"])
 
     def test_demo_exports_match_v1(self):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
-            self.assertEqual(main(["--demo", "--demo-dir", directory]), 0)
+            self.assertEqual(main(["--demo", "--demo-dir", directory, "--history-file", str(Path(directory) / "history.csv")]), 0)
             for source in (root / "demos").iterdir():
                 self.assertEqual((Path(directory) / source.name).read_bytes(), source.read_bytes())
+            self.assertEqual(len(HistoryStore(Path(directory) / "history.csv").read()), 5)

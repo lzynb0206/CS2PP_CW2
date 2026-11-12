@@ -17,17 +17,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, default=Path("output/qr.png"))
     parser.add_argument("--log", type=Path, help="Explicitly save the encoding trace, including input")
     parser.add_argument("--demo-dir", type=Path, default=Path("demos"))
+    parser.add_argument("--history-file", type=Path, help="CSV history path (default: project/data/generation_history.csv)")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
     try:
+        from qr_app.services.history import HistoryStore
+        history = HistoryStore(args.history_file) if args.history_file else HistoryStore()
         if args.demo:
             from qr_app.cli import run_demos
-            return run_demos(args.demo_dir)
+            return run_demos(args.demo_dir, history)
         if args.cli or args.text is not None:
             from qr_app.cli import run_cli
-            return run_cli(args.text, args.output, args.log)
+            return run_cli(args.text, args.output, args.log, history)
         from qr_app.gui.application import run_desktop
-        return run_desktop()
+        return run_desktop(history)
     except ModuleNotFoundError as exc:
         print(f"Missing dependency: {exc.name}. Run: python -m pip install -r requirements.txt", file=sys.stderr)
         return 1

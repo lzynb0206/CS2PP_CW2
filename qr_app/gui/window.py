@@ -11,6 +11,7 @@ from qr_app import __version__
 from qr_app.core.encoder import DEMO_TEXTS
 from qr_app.gui.controller import WorkbenchController
 from qr_app.gui.preview import QRPreview
+from qr_app.services.history import HistoryStore
 
 
 def label(text: str, name: str = "", wrap: bool = False) -> QLabel:
@@ -32,7 +33,7 @@ def panel() -> tuple[QFrame, QVBoxLayout]:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, history_store: HistoryStore | None = None):
         super().__init__()
         self.setWindowTitle(f"QR 工作台 · {__version__}")
         self.resize(1220, 900)
@@ -50,6 +51,9 @@ class MainWindow(QMainWindow):
         title.addWidget(label("CS2PP · 二维码生成工具", "muted"))
         header.addLayout(title)
         header.addStretch()
+        self.history_button = QPushButton("历史与统计")
+        header.addWidget(self.history_button)
+        header.addSpacing(12)
         header.addWidget(label("本地运行", "online"))
         header.addSpacing(16)
         version = label(f"v{__version__}", "version")
@@ -92,6 +96,7 @@ class MainWindow(QMainWindow):
         inputs.addWidget(self.samples)
         self.load_sample_button = QPushButton("载入样例")
         inputs.addWidget(self.load_sample_button)
+        inputs.addWidget(label("每次生成会自动保存输入原文和结果，可在「历史与统计」中查看。", "muted", True))
         inputs.addStretch()
         inputs.addWidget(label("扫描前请检查目标链接。二维码可能包含钓鱼网址；不要在输入或日志中分享敏感信息。", "warning", True))
         self.information_button = QPushButton("Information · 使用说明")
@@ -162,7 +167,7 @@ class MainWindow(QMainWindow):
         self.status.setMinimumHeight(32)
         root.addWidget(self.status)
         self._create_actions()
-        self.controller = WorkbenchController(self)
+        self.controller = WorkbenchController(self, history_store or HistoryStore())
 
     def _create_actions(self):
         file_menu = self.menuBar().addMenu("文件")
@@ -175,6 +180,9 @@ class MainWindow(QMainWindow):
         self.save_action.setEnabled(False)
         self.save_action.triggered.connect(self.save_image_button.click)
         file_menu.addAction(self.save_action)
+        history_action = QAction("历史与统计", self)
+        history_action.triggered.connect(self.history_button.click)
+        file_menu.addAction(history_action)
         file_menu.addSeparator()
         close_action = QAction("关闭窗口", self)
         close_action.setShortcut(QKeySequence.Close)

@@ -1,7 +1,7 @@
-# 桌面版 1.1 验证记录
+# 桌面版 1.2 验证记录
 
 环境：Python 3.13.9；numpy 2.5.4；reedsolo 1.7.0；matplotlib 3.11.2；
-PySide6 Essentials 6.12.0。桌面端使用 Qt Widgets，不运行 HTTP 服务。
+PySide6 Essentials 6.12.0；pandas 3.0.6。桌面端使用 Qt Widgets，不运行 HTTP 服务。
 
 ## 自动化检查
 
@@ -9,7 +9,7 @@ PySide6 Essentials 6.12.0。桌面端使用 Qt Widgets，不运行 HTTP 服务�
 python -m unittest discover -s tests -v
 ```
 
-17 项测试分为：
+原有 17 项回归测试涵盖：
 
 - `test_qr.py`：PDF 参考矩阵逐格比对、有效载荷恢复、边界与错误日志、
   格式位、PNG 像素和四模块白边。
@@ -22,7 +22,7 @@ python -m unittest discover -s tests -v
 
 GUI 测试使用 Qt 自带 QtTest 和 offscreen 平台，不依赖浏览器或额外测试框架。
 保存动作测试只替换路径选择，实际文件写入仍执行；测试文件写入临时目录。
-最终结果见 [test-results.txt](../evidence/test-results.txt)。
+当前完整回归共 27 项，全部通过，结果见 [history-tests.txt](../evidence/history-tests.txt)。
 
 ## 界面证据
 
@@ -48,7 +48,7 @@ macOS Vision 已将实际桌面预览控件的截图解码回 `known`，结果�
 
 上述证据不代替手机扫描屏幕、教学实验室电脑上的运行和现场讲解。
 PySide6 是用户指定的新界面依赖，尚未据此宣称获得课程批准。
-个人扩展、学校 GitLab CI 和个人/小组反思不在本次界面重构范围内。
+生成历史与使用统计扩展现已实现；其他扩展、学校 GitLab CI 和个人/小组反思仍待完成。
 
 ## 黑白灰主题更新
 
@@ -57,3 +57,31 @@ PySide6 是用户指定的新界面依赖，尚未据此宣称获得课程批准
 [monochrome-tests.txt](../evidence/monochrome-tests.txt)。
 本页的桌面截图已更新为当前主题，检查了成功、错误、Information 与最小窗口状态。
 二维码编码和图片内容未修改。
+
+
+## 生成历史与统计扩展
+
+作业原文第 5 页要求的字段全部由 `services/history.py` 保存：timestamp、unique ID、
+text content、version、error correction level、mask pattern、user-selected options、
+generation success。另存输入字节数和失败原因；不支持 ISO-8859-1 的输入没有字节数。
+当前固定的 V1/L/0 如实记录为请求参数，未宣称实现版本、纠错等级或掩码选择扩展。
+
+新增测试覆盖：
+
+- pandas CSV 重读后原文一致（空字符串、NA、前导零、逗号、引号、换行、Unicode、NUL）。
+- 请求 ID 唯一、带时区时间、成功和失败都记录；渲染失败同样计入。
+- 原子替换失败保留原文件；锁冲突明确报错；损坏文件不被覆盖。
+- 多日期和不同 ECC 的聚合结果及空历史；人工构造多 ECC 测试数据不代表生成器支持选择。
+- GUI 窗口关闭重建后读取历史、柱状图和折线图数值、实时刷新、明细和错误恢复。
+- CLI、演示请求使用同一持久化服务；原有五个样例 PNG 与编码日志保持一致。
+
+运行 `python -m tools.capture_history` 生成真实 Qt 控件截图，临时写入 8 条演示请求
+（6 成功、2 失败），关闭窗口重建后读取，并检查空状态、图表和记录明细。
+所有截图演示数据均位于临时目录，测试不使用真实 `data/` 历史。
+图表的英文标题配中文说明，避免缺失中文绘图字体影响跨平台显示。
+
+- [统计图](../evidence/history-statistics.png)
+- [历史明细](../evidence/history-records.png)
+- [空历史](../evidence/history-empty.png)
+
+本次只在 macOS 本机验证；Windows 文件锁分支和教学实验室环境未实测。

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication
 from qr_app.core.encoder import DEMO_TEXTS
 from qr_app.gui.application import apply_theme
 from qr_app.gui.window import MainWindow
+from qr_app.services.history import HistoryStore
 
 
 class DesktopTests(unittest.TestCase):
@@ -24,7 +25,10 @@ class DesktopTests(unittest.TestCase):
         apply_theme(cls.app)
 
     def setUp(self):
-        self.window = MainWindow()
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.history = HistoryStore(Path(self.directory.name) / "history.csv")
+        self.window = MainWindow(self.history)
         self.window.show()
         self.app.processEvents()
 
@@ -120,3 +124,57 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(dialog.isVisible())
         self.assertIn("隐私与安全", dialog.text.toPlainText())
         dialog.close()
+
+    def test_history_reopens_after_window_restart_and_charts_match(self):
+        self.generate("known")
+        self.generate("α")
+        self.click(self.window.clear_button)
+        self.assertEqual(len(self.history.read()), 2)
+        self.window.close()
+        self.window.deleteLater()
+        self.app.processEvents()
+        self.window = MainWindow(HistoryStore(self.history.path))
+        self.window.show()
+        self.click(self.window.history_button)
+        dialog = self.window.controller.history_dialog
+        self.assertTrue(dialog.isVisible())
+        self.assertEqual(dialog.table.model().rowCount(), 2)
+        self.assertIn("成功  1", dialog.summary_label.text())
+        self.assertIn("失败  1", dialog.summary_label.text())
+        bars, trend = dialog.figure.axes
+        self.assertEqual([bar.get_height() for bar in bars.patches], [2, 0, 0, 0])
+        self.assertEqual(list(trend.lines[0].get_ydata()), [1])
+        self.assertEqual(list(trend.lines[1].get_ydata()), [1])
+        self.generate("next")
+        self.assertEqual(dialog.table.model().rowCount(), 3)
+        dialog.tabs.setCurrentIndex(1)
+        dialog.table.selectRow(0)
+        self.assertIn("输入原文：next", dialog.details.toPlainText())
+
+    def test_history_empty_state_and_external_refresh(self):
+        self.click(self.window.history_button)
+        dialog = self.window.controller.history_dialog
+        self.assertEqual(dialog.table.model().rowCount(), 0)
+        self.assertIn("暂无记录", dialog.message.text())
+        from qr_app.services.generation import generate
+        generate("external", history=HistoryStore(self.history.path), source="cli")
+        self.click(dialog.refresh_button)
+        self.assertEqual(dialog.table.model().rowCount(), 1)
+
+    def test_history_storage_failure_keeps_preview_and_shows_warning(self):
+        with patch("qr_app.services.history.write_bytes", side_effect=OSError("disk full")):
+            self.generate("known")
+        self.assertTrue(self.window.preview.has_image)
+        self.assertTrue(self.window.save_image_button.isEnabled())
+        self.assertIn("历史未保存", self.window.status.text())
+        self.assertTrue(self.window.status.property("error"))
+
+    def test_corrupt_history_dialog_can_recover(self):
+        self.history.path.write_text("broken file")
+        self.click(self.window.history_button)
+        dialog = self.window.controller.history_dialog
+        self.assertIn("历史暂不可用", dialog.summary_label.text())
+        self.assertIsNone(dialog.table.model())
+        self.history.path.unlink()
+        self.click(dialog.refresh_button)
+        self.assertEqual(dialog.table.model().rowCount(), 0)
