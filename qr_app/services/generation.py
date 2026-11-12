@@ -5,6 +5,7 @@ from datetime import datetime
 
 from qr_app.core.encoder import EncodingLog, QRInputError, QRResult, generate_qr
 from qr_app.core.render import png_bytes
+from qr_app.core.appearance import Appearance
 from qr_app.services.history import HistoryError, HistoryStore
 
 
@@ -17,6 +18,7 @@ class GenerationOutcome:
     png: bytes | None = None
     error: str | None = None
     history_error: str | None = None
+    appearance: Appearance = Appearance()
 
     @property
     def successful(self) -> bool:
@@ -24,21 +26,27 @@ class GenerationOutcome:
 
 
 def generate(text: str, *, history: HistoryStore | None = None,
-             source: str = "desktop", options: dict | None = None) -> GenerationOutcome:
+             source: str = "desktop", options: dict | None = None,
+             appearance: Appearance | None = None) -> GenerationOutcome:
+    style = appearance or Appearance()
     timestamp = datetime.now().astimezone().isoformat(timespec="microseconds")
     log = EncodingLog()
     try:
+        style.validate()
         qr = generate_qr(text, log)
-        outcome = GenerationOutcome(log=log, qr=qr, png=png_bytes(qr.matrix))
+        outcome = GenerationOutcome(log=log, qr=qr, png=png_bytes(qr.matrix, appearance=style))
     except QRInputError as exc:
         outcome = GenerationOutcome(log=log, error=str(exc))
     except (OSError, ValueError, RuntimeError) as exc:
         log.add("ERROR", str(exc))
         outcome = GenerationOutcome(log=log, error=str(exc))
+    outcome.appearance = style
     if history is not None:
         settings = dict(options or {})
         settings.update(source=source, encoding="ISO-8859-1", mode="byte",
-                        image_scale=16, quiet_zone=4)
+                        image_scale=style.scale, quiet_zone=style.quiet_zone)
+        # Keep selected settings even when validation fails; never invent a successful render.
+        settings["appearance"] = style.options()
         try:
             history.record(text, successful=outcome.successful, timestamp=timestamp,
                            options=settings, error=outcome.error or "")

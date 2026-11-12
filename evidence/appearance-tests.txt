@@ -1,0 +1,52 @@
+test_all_presets_and_frames_preserve_every_module_and_quiet_zone (test_appearance.AppearanceTests.test_all_presets_and_frames_preserve_every_module_and_quiet_zone) ... ok
+test_contrast_and_invalid_settings (test_appearance.AppearanceTests.test_contrast_and_invalid_settings) ... ok
+test_successful_history_contains_actual_render_settings (test_appearance.AppearanceTests.test_successful_history_contains_actual_render_settings) ... ok
+test_unsafe_render_is_rejected_and_recorded_as_failure (test_appearance.AppearanceTests.test_unsafe_render_is_rejected_and_recorded_as_failure) ... ok
+test_warnings_explain_supported_risky_choices (test_appearance.AppearanceTests.test_warnings_explain_supported_risky_choices) ... ok
+test_apply_invalidates_old_result_and_exports_selected_style (test_appearance_desktop.AppearanceDesktopTests.test_apply_invalidates_old_result_and_exports_selected_style) ... qt.qpa.fonts: Populating font family aliases took 22 ms. Replace uses of missing font family "Monospace" with one that exists to avoid this cost.
+ok
+test_cancel_preserves_result_and_color_picker_cancel (test_appearance_desktop.AppearanceDesktopTests.test_cancel_preserves_result_and_color_picker_cancel) ... ok
+test_enlarged_preview_closes_when_input_changes (test_appearance_desktop.AppearanceDesktopTests.test_enlarged_preview_closes_when_input_changes) ... This plugin does not support propagateSizeHints()
+ok
+test_large_text_and_keyboard_focus (test_appearance_desktop.AppearanceDesktopTests.test_large_text_and_keyboard_focus) ... ok
+test_low_contrast_and_inversion_block_apply_and_reset_recovers (test_appearance_desktop.AppearanceDesktopTests.test_low_contrast_and_inversion_block_apply_and_reset_recovers) ... ok
+test_changed_input_invalidates_old_result (test_desktop.DesktopTests.test_changed_input_invalidates_old_result) ... ok
+test_corrupt_history_dialog_can_recover (test_desktop.DesktopTests.test_corrupt_history_dialog_can_recover) ... This plugin does not support raise()
+ok
+test_generate_has_image_matrix_and_log (test_desktop.DesktopTests.test_generate_has_image_matrix_and_log) ... ok
+test_history_empty_state_and_external_refresh (test_desktop.DesktopTests.test_history_empty_state_and_external_refresh) ... This plugin does not support raise()
+ok
+test_history_reopens_after_window_restart_and_charts_match (test_desktop.DesktopTests.test_history_reopens_after_window_restart_and_charts_match) ... This plugin does not support raise()
+ok
+test_history_storage_failure_keeps_preview_and_shows_warning (test_desktop.DesktopTests.test_history_storage_failure_keeps_preview_and_shows_warning) ... ok
+test_invalid_input_retains_log_and_recovers (test_desktop.DesktopTests.test_invalid_input_retains_log_and_recovers) ... ok
+test_latin1_and_whitespace_are_preserved (test_desktop.DesktopTests.test_latin1_and_whitespace_are_preserved) ... ok
+test_native_save_actions_export_correct_files (test_desktop.DesktopTests.test_native_save_actions_export_correct_files) ... ok
+test_samples_clear_and_information (test_desktop.DesktopTests.test_samples_clear_and_information) ... This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+ok
+test_save_cancel_and_write_failure (test_desktop.DesktopTests.test_save_cancel_and_write_failure) ... ok
+test_default_suffix_and_cancel (test_dialogs.DialogTests.test_default_suffix_and_cancel) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_atomic_failure_preserves_old_history_and_qr (test_history.HistoryTests.test_atomic_failure_preserves_old_history_and_qr) ... ok
+test_corrupt_history_is_reported_without_overwriting (test_history.HistoryTests.test_corrupt_history_is_reported_without_overwriting) ... ok
+test_empty_and_mixed_day_analytics (test_history.HistoryTests.test_empty_and_mixed_day_analytics) ... ok
+test_render_failure_is_recorded_once (test_history.HistoryTests.test_render_failure_is_recorded_once) ... ok
+test_restart_preserves_exact_text_and_required_fields (test_history.HistoryTests.test_restart_preserves_exact_text_and_required_fields) ... ok
+test_writer_contention_does_not_lose_existing_requests (test_history.HistoryTests.test_writer_contention_does_not_lose_existing_requests) ... ok
+test_extract_payload_and_padding_from_final_matrix (test_qr.EncodingTests.test_extract_payload_and_padding_from_final_matrix) ... ok
+test_failure_retains_log_and_rejects_unsupported_input (test_qr.EncodingTests.test_failure_retains_log_and_rejects_unsupported_input) ... ok
+test_format_information_examples (test_qr.EncodingTests.test_format_information_examples) ... ok
+test_matches_assignment_reference (test_qr.EncodingTests.test_matches_assignment_reference) ... ok
+test_png_has_exact_modules_and_quiet_zone (test_qr.EncodingTests.test_png_has_exact_modules_and_quiet_zone) ... ok
+test_cli_input_and_error_exit_codes (test_services.ServiceTests.test_cli_input_and_error_exit_codes) ... ok
+test_demo_exports_match_v1 (test_services.ServiceTests.test_demo_exports_match_v1) ... ok
+test_failed_replace_preserves_existing_file_and_cleans_temp (test_services.ServiceTests.test_failed_replace_preserves_existing_file_and_cleans_temp) ... ok
+test_success_and_failure_exports (test_services.ServiceTests.test_success_and_failure_exports) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 1.747s
+
+OK

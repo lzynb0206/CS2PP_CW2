@@ -11,8 +11,11 @@ class QRPreview(QWidget):
         self.setMinimumSize(220, 220)
         self.setAccessibleName("二维码预览")
         self._image = QPixmap()
+        self._modules = 29
+        self.empty_text = "等待生成二维码\n输入文字后点击「生成二维码」"
 
-    def set_png(self, png: bytes | None) -> None:
+    def set_png(self, png: bytes | None, modules: int = 29) -> None:
+        self._modules = modules
         self._image = QPixmap()
         if png is not None and not self._image.loadFromData(png, "PNG"):
             raise ValueError("Unable to display the generated PNG.")
@@ -26,11 +29,11 @@ class QRPreview(QWidget):
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor("#ffffff"))
         if self._image.isNull():
-            painter.setPen(QColor("#888888"))
-            painter.drawText(self.rect(), Qt.AlignCenter, "等待生成二维码\n输入文字后点击「生成二维码」")
+            painter.setPen(QColor("#666666"))
+            painter.drawText(self.rect(), Qt.AlignCenter, self.empty_text)
             return
-        module_size = max(1, (min(self.width(), self.height()) - 20) // 29)
-        edge = module_size * 29
+        module_size = max(1, (min(self.width(), self.height()) - 20) // self._modules)
+        edge = module_size * self._modules
         target = QRect((self.width() - edge) // 2, (self.height() - edge) // 2, edge, edge)
         painter.setRenderHint(QPainter.SmoothPixmapTransform, False)
         painter.drawPixmap(target, self._image)

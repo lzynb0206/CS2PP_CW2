@@ -1,6 +1,7 @@
 """Create the Qt application, theme and main window."""
 
 from pathlib import Path
+import re
 import sys
 
 from PySide6.QtGui import QColor, QFont, QPalette
@@ -10,7 +11,7 @@ from qr_app import __version__
 from qr_app.gui.window import MainWindow
 
 
-def apply_theme(app: QApplication) -> None:
+def apply_theme(app: QApplication, large_text: bool = False) -> None:
     app.setStyle("Fusion")
     # Set native control defaults too, so an OS dark/accent theme cannot leak
     # blue highlights or dark popup backgrounds into the monochrome widgets.
@@ -32,8 +33,11 @@ def apply_theme(app: QApplication) -> None:
     palette.setColor(QPalette.Disabled, QPalette.Text, QColor("#aaaaaa"))
     palette.setColor(QPalette.Disabled, QPalette.ButtonText, QColor("#aaaaaa"))
     app.setPalette(palette)
-    app.setFont(QFont("PingFang SC" if sys.platform == "darwin" else "Microsoft YaHei", 11))
-    app.setStyleSheet((Path(__file__).parent / "resources" / "theme.qss").read_text(encoding="utf-8"))
+    app.setFont(QFont("PingFang SC" if sys.platform == "darwin" else "Microsoft YaHei", 14 if large_text else 11))
+    stylesheet = (Path(__file__).parent / "resources" / "theme.qss").read_text(encoding="utf-8")
+    if large_text:
+        stylesheet = re.sub(r"font-size: (\d+)px", lambda match: f"font-size: {round(int(match[1]) * 1.25)}px", stylesheet)
+    app.setStyleSheet(stylesheet)
 
 
 def run_desktop(history_store=None) -> int:

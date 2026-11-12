@@ -1,11 +1,14 @@
 """Translate desktop actions into service calls; keep widgets free of QR algorithms."""
 
 from PySide6.QtCore import QObject, Slot
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtCore import Qt
 
 from qr_app.core.encoder import MAX_BYTES, matrix_text
 from qr_app.gui.dialogs import InformationDialog, choose_export_path
 from qr_app.gui.history import HistoryDialog
+from qr_app.gui.appearance import AppearanceDialog, LargePreviewDialog
+from qr_app.core.appearance import Appearance, PRESETS
 from qr_app.services.files import export_image, export_log
 from qr_app.services.generation import generate
 
@@ -18,6 +21,10 @@ class WorkbenchController(QObject):
         self.information_dialog = None
         self.history_store = history_store
         self.history_dialog = None
+        self.appearance = Appearance()
+        self.large_text = False
+        self.appearance_dialog = None
+        self.large_preview_dialog = None
         window.generate_button.clicked.connect(self.generate)
         window.clear_button.clicked.connect(self.clear)
         window.load_sample_button.clicked.connect(self.load_sample)
@@ -26,8 +33,12 @@ class WorkbenchController(QObject):
         window.save_log_button.clicked.connect(self.save_log)
         window.information_button.clicked.connect(self.show_information)
         window.history_button.clicked.connect(self.show_history)
+        window.appearance_button.clicked.connect(self.show_appearance)
+        window.large_preview_button.clicked.connect(self.show_large_preview)
 
     def reset_result(self):
+        if self.large_preview_dialog is not None:
+            self.large_preview_dialog.close()
         self.outcome = None
         self.window.preview.set_png(None)
         self.window.trace.clear()
@@ -35,6 +46,7 @@ class WorkbenchController(QObject):
         self.window.save_image_button.setEnabled(False)
         self.window.save_log_button.setEnabled(False)
         self.window.save_action.setEnabled(False)
+        self.window.large_preview_button.setEnabled(False)
         self.window.result_badge.setText("等待生成")
 
     @Slot()
@@ -52,7 +64,8 @@ class WorkbenchController(QObject):
     def generate(self):
         self.reset_result()
         try:
-            self.outcome = generate(self.window.input_text(), history=self.history_store)
+            self.outcome = generate(self.window.input_text(), history=self.history_store,
+                                    appearance=self.appearance, options={"large_text": self.large_text})
             self.window.trace.setPlainText(self.outcome.log.text())
             self.window.save_log_button.setEnabled(True)
             if not self.outcome.successful:
@@ -60,12 +73,15 @@ class WorkbenchController(QObject):
                 self.window.set_status(f"生成失败 · {self.outcome.error}", error=True)
                 self.update_history()
                 return
-            self.window.preview.set_png(self.outcome.png)
+            self.window.preview.set_png(self.outcome.png, self.appearance.modules)
             self.window.matrix_view.setPlainText(matrix_text(self.outcome.qr.matrix))
             self.window.save_image_button.setEnabled(True)
             self.window.save_action.setEnabled(True)
+            self.window.large_preview_button.setEnabled(True)
             self.window.result_badge.setText("生成成功")
             self.window.set_status("生成成功 · 可扫描预览或保存 PNG；日志已记录完整编码过程。")
+            if self.appearance.warnings():
+                self.window.set_status("生成成功 · " + " ".join(self.appearance.warnings()))
             self.update_history()
         except (OSError, ValueError, RuntimeError) as exc:
             self.reset_result()
@@ -77,6 +93,50 @@ class WorkbenchController(QObject):
             self.window.set_status(self.window.status.text() + "\n历史未保存 · " + self.outcome.history_error, error=True)
         if self.history_dialog is not None and self.history_dialog.isVisible():
             self.history_dialog.refresh()
+
+    @Slot()
+    def show_appearance(self):
+        if self.appearance_dialog is not None:
+            self.appearance_dialog.raise_()
+            return
+        matrix = self.outcome.qr.matrix if self.outcome and self.outcome.successful else None
+        dialog = AppearanceDialog(self.appearance, self.large_text, matrix, self.window)
+        self.appearance_dialog = dialog
+        dialog.setAttribute(Qt.WA_DeleteOnClose)
+        dialog.accepted.connect(lambda: self.apply_appearance(dialog))
+        dialog.finished.connect(self.appearance_closed)
+        dialog.show()
+
+    def appearance_closed(self):
+        self.appearance_dialog = None
+
+    def apply_appearance(self, dialog):
+        style = dialog.selected_style()
+        changed = style != self.appearance
+        self.appearance = style
+        self.large_text = dialog.large_text.isChecked()
+        # Import here to keep the application/window/controller dependency acyclic.
+        from qr_app.gui.application import apply_theme
+        apply_theme(QApplication.instance(), self.large_text)
+        for widget in (self.window.trace, self.window.matrix_view):
+            font = widget.font()
+            font.setPointSize(13 if self.large_text else 10)
+            widget.setFont(font)
+        preset = next((item.name for item in PRESETS.values() if item.appearance == style), "自定义")
+        self.window.appearance_summary.setText(f"{preset} · 导出 {style.pixels} × {style.pixels} px · 留白 {style.quiet_zone} 模块 · 对比度 {style.contrast:.2f}:1")
+        if changed:
+            self.reset_result()
+        self.window.set_status("外观设置已应用 · 请重新生成二维码。" if changed else "界面设置已应用。")
+
+    @Slot()
+    def show_large_preview(self):
+        if self.outcome is None or not self.outcome.successful:
+            return
+        if self.large_preview_dialog is not None:
+            self.large_preview_dialog.close()
+            self.large_preview_dialog.deleteLater()
+        self.large_preview_dialog = LargePreviewDialog(self.outcome, self.window)
+        self.large_preview_dialog.show()
 
     @Slot()
     def show_history(self):

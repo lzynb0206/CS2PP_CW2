@@ -1,4 +1,4 @@
-# 桌面版 1.2 验证记录
+# 桌面版 1.3 验证记录
 
 环境：Python 3.13.9；numpy 2.5.4；reedsolo 1.7.0；matplotlib 3.11.2；
 PySide6 Essentials 6.12.0；pandas 3.0.6。桌面端使用 Qt Widgets，不运行 HTTP 服务。
@@ -22,7 +22,7 @@ python -m unittest discover -s tests -v
 
 GUI 测试使用 Qt 自带 QtTest 和 offscreen 平台，不依赖浏览器或额外测试框架。
 保存动作测试只替换路径选择，实际文件写入仍执行；测试文件写入临时目录。
-当前完整回归共 27 项，全部通过，结果见 [history-tests.txt](../evidence/history-tests.txt)。
+当前完整回归共 37 项，全部通过，结果见 [appearance-tests.txt](../evidence/appearance-tests.txt)。
 
 ## 界面证据
 
@@ -85,3 +85,28 @@ generation success。另存输入字节数和失败原因；不支持 ISO-8859-1
 - [空历史](../evidence/history-empty.png)
 
 本次只在 macOS 本机验证；Windows 文件锁分支和教学实验室环境未实测。
+
+
+## 外观与无障碍扩展
+
+新增 `test_appearance.py` 和 `test_appearance_desktop.py` 共 10 项测试，覆盖
+颜色/尺寸校验、反色/低对比度拦截、各预设及边框的每个像素和模块、透明度、
+失败/成功请求的真实外观记录、设置取消与应用、保存结果、大字和键盘焦点、
+输入改变后关闭旧放大预览。原有 27 项测试继续通过，默认样例 PNG 与日志仍逐字节相同。
+
+界面与图像样本由 `python -m tools.capture_appearance` 生成，全部使用临时输入 known：
+
+- [外观设置和实时预览](../evidence/appearance-settings.png)
+- [低对比度警告](../evidence/appearance-warning.png)
+- [大字模式最小窗口](../evidence/appearance-large-text.png)
+- [放大预览](../evidence/appearance-large-preview.png)
+
+`swift tools/verify_appearance.swift evidence/appearance-scan` 使用独立 macOS Vision
+解码四种预设 × 有/无边框 × 原图/降亮度灰度缩小图，共 16 个导出样本，另测
+实际 Qt 放大预览截图。降级图将 RGB 转灰度、像素值乘 0.55、宽高各减半。
+该模拟不等同真实低亮度屏幕、色觉缺陷或旧硬件验证；没有据此宣称通用扫描保证。
+实际结果见 [appearance-scan.txt](../evidence/appearance-scan.txt)。
+
+保留至少四模块静区、完整方形模块、不透明深前景/浅背景。亮度对比阈值属于
+本程序策略，参考 W3C 可读性公式，不能替代 QR 标准符合性测试。
+大字、键盘导航和最小窗口布局已检查；未做屏幕阅读器或真实视障用户测试。

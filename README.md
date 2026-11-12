@@ -1,4 +1,4 @@
-# QR 工作台 · 版本 1.2
+# QR 工作台 · 版本 1.3
 
 CS2PP Python Application Group Project 的 PySide6 桌面基础版。
 运行程序直接打开窗口；命令行与桌面共用 Version 1-L 编码核心。
@@ -35,7 +35,8 @@ PySide6 是按用户要求新增的桌面库，课程是否允许仍需确认。
 3. 点击「保存 PNG」或「导出日志」，通过系统文件对话框选择保存位置。
 4. 输入改变时清除旧结果；无效输入保留错误日志，并禁用图片保存。
 5. 点击右上角「历史与统计」，查看持久保存的生成记录、纠错等级次数和每日成功／失败趋势。
-6. 「Information」解释输入处理、数据表示、隐私与二维码风险。
+6. 「外观与无障碍」调整二维码配色、尺寸、留白、外边框和界面字号；生成后可「放大预览」。
+7. 「Information」解释输入处理、数据表示、隐私与二维码风险。
 
 支持 1–17 字节 ISO-8859-1 文字，保留空格与换行。规格固定为 Version 1、
 ECC L、Byte Mode、Mask 0。无网络请求；每次生成会自动保存使用历史。
@@ -83,6 +84,37 @@ CSV 原样保留文本，包括可能以 `=` 等符号开头的内容，建议�
 只读写文件需要 pandas，图表复用已有 matplotlib；没有新增 QR 生成库。
 截图使用临时演示记录，与真实使用历史隔离。
 
+## 外观与无障碍定制
+
+右上角「外观与无障碍」提供 4 种带文字说明的预设：
+
+| 预设 | 配色 | 导出尺寸 | 用途说明 |
+|---|---|---|---|
+| 黑白高对比度 | 黑 / 白 | 464 × 464 | 优先用于旧设备、低屏幕亮度和一般扫描 |
+| 大尺寸 · 宽留白 | 黑 / 白 | 1056 × 1056 | 较大模块和清晰边界；屏幕上可配合放大预览 |
+| 浅暖底 · 深灰 | 深灰 / 浅暖色 | 792 × 792 | 提供不同白底观感；舒适度因人而异 |
+| 深蓝 · 白底 | 深蓝 / 白 | 696 × 696 | 通过明暗差异区分，不依赖红绿辨色 |
+
+可用原生颜色选择器或 `#RRGGBB` 输入自定义配色；尺寸为每模块 4–64 像素，
+留白 4–12 模块。可选边框位于留白之外，并另隔一个空白模块，避免侵占二维码。
+模块保持完整方形、定位图案和编码矩阵不变，不提供覆盖 Logo、模糊滤镜或非方形模块。
+作业中的 colours / shapes / frames / sizes / filters / logos 是定制示例，本实现选择颜色、尺寸与边框。
+
+反色、同色、亮度对比低于 4.5:1 会禁用应用并显示原因；4.5–7:1、背景偏暗和较小
+图片给出具体风险提示。4.5/7 是本程序参考相对亮度作出的保守提示阈值，
+**不是 QR 标准的合规阈值，也不保证所有扫码器成功**。打印尺寸、设备、距离和环境仍影响扫描。
+
+「界面大字模式」放大主界面和 Qt 表单文字，日志字号同步增大；控件可键盘导航，
+提示有文字说明。放大预览按整数模块缩放，保持边界清晰。导出分辨率不等于屏幕显示大小。
+主界面仍保持黑白灰，只有二维码颜色按选项变化。
+
+有生成结果时，设置窗口实时预览当前矩阵；取消不影响原结果；应用外观改动会清除旧结果，
+重新点击生成后才记录一次新请求并允许保存。历史记录保存真实颜色、尺寸、留白、边框和大字选项。
+设置只在本次运行有效；CLI 与演示模式继续使用默认黑白配色。
+
+没有新增应用依赖。二维码图片扫描验证使用 macOS 系统 Vision，仅为开发验证工具。
+详见 [外观设置截图](evidence/appearance-settings.png) 和 [扫码验证记录](evidence/appearance-scan.txt)。
+
 ## 目录与职责
 
 ```text
@@ -92,7 +124,8 @@ qr_app/
   cli.py                      命令行输入与五个样例导出
   core/
     encoder.py                编码、纠错、矩阵、掩码、格式位与日志
-    render.py                 matplotlib 生成带白边的 PNG
+    appearance.py             外观参数、预设、亮度对比和校验
+    render.py                 matplotlib 生成方形模块、留白与可选外边框 PNG
   services/
     generation.py             组织生成结果、图片、错误和日志
     files.py                  原子保存图片/日志
@@ -104,6 +137,7 @@ qr_app/
     preview.py                保留白边、按整数模块缩放预览
     dialogs.py                Information 与系统保存对话框
     history.py                历史表格、详情与 matplotlib 统计图
+    appearance.py             外观编辑、风险提示和放大预览
     resources/theme.qss       黑白灰桌面主题
 ```
 
@@ -122,11 +156,11 @@ flowchart LR
 ```
 
 `core` 和 `services` 不导入 Qt；界面不实现二维码算法。后续个人扩展可接入
-服务层，避免将业务逻辑塞入窗口。本次完成生成历史与使用统计扩展。
+服务层，避免将业务逻辑塞入窗口。已完成生成历史与使用统计、外观与无障碍定制两项扩展。
 
 ## 验证与范围
 
-[验证记录](docs/verification.md) 和 [27 项测试结果](evidence/history-tests.txt)
+[验证记录](docs/verification.md) 和 [37 项测试结果](evidence/appearance-tests.txt)
 覆盖核心矩阵、GUI 交互、错误恢复、文件保存与 CLI。
 当前截图见 [桌面工作台](evidence/desktop-success.png)。
 历史网页版本的证据归档在 [evidence/v1](evidence/v1)，不作为当前 GUI 证据。
@@ -143,6 +177,9 @@ GitHub 是开发副本；学校 CSGitLab 提交及课程要求仍需完成。
 - [reedsolo](https://pypi.org/project/reedsolo/)：纠错库接口。
 - [pandas CSV I/O](https://pandas.pydata.org/docs/user_guide/io.html)：历史读写与数据整理。
 - [Matplotlib Qt embedding](https://matplotlib.org/stable/gallery/user_interfaces/embedding_in_qt_sgskip.html)：原生统计图。
+- [DENSO WAVE 留白说明](https://www.qrcode.com/en/howto/code.html)：四周至少四模块留白。
+- [DENSO WAVE 模块尺寸](https://www.qrcode.com/en/howto/cell.html)：设备能力和模块尺寸影响读取。
+- [W3C 相对亮度与对比度](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html)：可读性指标参考，不作为 QR 扫描认证。
 - [Qt for Python](https://doc.qt.io/qtforpython-6/)：原生桌面控件和 QtTest。
 - 1.0 的 `known` 参考矩阵来自用户提供 PDF 的第 13 页。
 - AI 来源：Codex 生成了基础版及本次重构、文档和验证。未将其表述为学生独立
