@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from reedsolo import RSCodec
+from qr_app.core.masking import MaskScore, apply_mask, best_mask, mask_pattern, score_matrix
 
 SIZE = 21
 DATA_CODEWORDS = 19
@@ -46,6 +47,9 @@ class QRResult:
     data: bytes
     ecc: bytes
     log: EncodingLog
+    mask: int
+    best_mask: int
+    mask_scores: tuple[MaskScore, ...]
 
 
 def matrix_text(matrix: np.ndarray) -> str:
@@ -57,7 +61,7 @@ def format_bits(level: str, mask: int) -> int:
     """Compute BCH(15,5) format information, then XOR the fixed format mask.
 
     https://www.thonky.com/qr-code-tutorial/format-version-information
-    This function supports all format combinations; the encoder uses L/0 only.
+    This function supports all format combinations; the encoder currently uses ECC L.
     """
     levels = {"L": 1, "M": 0, "Q": 3, "H": 2}
     if level not in levels or type(mask) is not int or not 0 <= mask <= 7:
@@ -124,13 +128,15 @@ def data_positions(reserved: np.ndarray):
         right -= 2
 
 
-def generate_qr(text: str, log: EncodingLog | None = None) -> QRResult:
+def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None = None) -> QRResult:
     """Encode one unmodified ISO-8859-1 string; reject unsupported data explicitly."""
     if log is None:
         log = EncodingLog()
-    log.add("Specification", "Version 1 | ECC L | Byte mode 0100 | ISO-8859-1 | Mask 0")
+    log.add("Specification", f"Version 1 | ECC L | Byte mode 0100 | ISO-8859-1 | Mask request: {'auto' if mask is None else mask}")
     log.add("Input (repr; whitespace is preserved)", repr(text))
     try:
+        if mask is not None and (type(mask) is not int or not 0 <= mask <= 7):
+            raise QRInputError("Mask must be auto (None) or an integer from 0 to 7.")
         if not isinstance(text, str):
             raise QRInputError("Input must be text.")
         if not text:
@@ -185,19 +191,33 @@ def generate_qr(text: str, log: EncodingLog | None = None) -> QRResult:
         for (row, col), bit in zip(positions, message, strict=True):
             matrix[row, col] = int(bit)
         log.add("Before data masking (format cells still zero)", matrix_text(matrix))
-        row_indices, col_indices = np.indices(matrix.shape)
-        mask = ((row_indices + col_indices) % 2 == 0) & ~reserved
-        log.add("Mask 0 applied only to data/ECC cells", matrix_text(mask))
-        matrix[mask] ^= 1
-        log.add("After data masking (format cells still zero)", matrix_text(matrix))
-        information = format_bits("L", 0)
-        for copy in format_positions():
-            for bit_index, (row, col) in enumerate(copy):
-                matrix[row, col] = (information >> bit_index) & 1
+        candidates, scores = [], []
+        for candidate_mask in range(8):
+            candidate = apply_mask(matrix, reserved, candidate_mask)
+            information = format_bits("L", candidate_mask)
+            for copy in format_positions():
+                for bit_index, (row, col) in enumerate(copy):
+                    candidate[row, col] = (information >> bit_index) & 1
+            candidates.append(candidate)
+            scores.append(score_matrix(candidate, candidate_mask))
+        best = best_mask(scores)
+        selected = best if mask is None else mask
+        log.add("All mask penalties (format bits included)",
+                "Mask | N1 runs | N2 squares | N3 finder-like | N4 balance | Total\n" +
+                "\n".join(f"{s.mask:4} | {s.n1:7} | {s.n2:10} | {s.n3:14} | {s.n4:10} | {s.total}"
+                          for s in scores))
+        log.add("Mask selection", f"Mode: {'automatic' if mask is None else 'manual'}; selected: {selected}; "
+                f"lowest-score mask: {best}; selected total: {scores[selected].total}; "
+                "ties choose the lowest mask number. N3 includes scaled ratios and exterior light border.")
+        log.add(f"Mask {selected} applied only to data/ECC cells",
+                matrix_text(mask_pattern(matrix.shape, selected) & ~reserved))
+        log.add("After data masking (format cells still zero)", matrix_text(apply_mask(matrix, reserved, selected)))
+        matrix = candidates[selected]
+        information = format_bits("L", selected)
         log.add("Computed format bits, most significant first", f"{information:015b}")
         log.add("Final QR matrix: 0 white, 1 black", matrix_text(matrix))
         log.add("Result", "SUCCESS")
-        return QRResult(matrix, bytes(data), ecc, log)
+        return QRResult(matrix, bytes(data), ecc, log, selected, best, tuple(scores))
     except QRInputError as exc:
         log.add("Result", f"ERROR: {exc}")
         raise

@@ -9,10 +9,11 @@ from qr_app.services.generation import generate
 from qr_app.services.history import HistoryStore
 
 
-def run_cli(text: str | None, output: Path, log_path: Path | None, history: HistoryStore) -> int:
+def run_cli(text: str | None, output: Path, log_path: Path | None, history: HistoryStore,
+            mask: int | None = None) -> int:
     if text is None:
         text = input("Text (ISO-8859-1, 1-17 bytes): ")
-    outcome = generate(text, history=history, source="cli",
+    outcome = generate(text, history=history, source="cli", mask=mask,
                        options={"png_output": str(output), "log_output": str(log_path) if log_path else None})
     if outcome.history_error:
         print(f"History not saved: {outcome.history_error}", file=sys.stderr)
@@ -26,9 +27,9 @@ def run_cli(text: str | None, output: Path, log_path: Path | None, history: Hist
     return 0
 
 
-def run_demos(directory: Path, history: HistoryStore) -> int:
+def run_demos(directory: Path, history: HistoryStore, mask: int | None = None) -> int:
     for index, text in enumerate(DEMO_TEXTS, start=1):
-        outcome = generate(text, history=history, source="demo", options={"sample": index})
+        outcome = generate(text, history=history, source="demo", mask=mask, options={"sample": index})
         if outcome.history_error:
             print(f"History not saved: {outcome.history_error}", file=sys.stderr)
         export_log(outcome, directory / f"demo_{index}.txt")

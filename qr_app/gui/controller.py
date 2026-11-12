@@ -35,6 +35,7 @@ class WorkbenchController(QObject):
         window.history_button.clicked.connect(self.show_history)
         window.appearance_button.clicked.connect(self.show_appearance)
         window.large_preview_button.clicked.connect(self.show_large_preview)
+        window.mask_selector.currentIndexChanged.connect(self.mask_changed)
 
     def reset_result(self):
         if self.large_preview_dialog is not None:
@@ -43,6 +44,8 @@ class WorkbenchController(QObject):
         self.window.preview.set_png(None)
         self.window.trace.clear()
         self.window.matrix_view.clear()
+        self.window.mask_scores.clear()
+        self.window.specification.setText("VERSION 1   /   ECC L   /   MASK 待生成")
         self.window.save_image_button.setEnabled(False)
         self.window.save_log_button.setEnabled(False)
         self.window.save_action.setEnabled(False)
@@ -61,13 +64,23 @@ class WorkbenchController(QObject):
         self.window.set_status("输入已修改 · 请生成新的二维码。")
 
     @Slot()
+    def mask_changed(self):
+        self.reset_result()
+        self.window.set_status("掩码设置已修改 · 请重新生成二维码。")
+
+    @Slot()
     def generate(self):
         self.reset_result()
         try:
             self.outcome = generate(self.window.input_text(), history=self.history_store,
-                                    appearance=self.appearance, options={"large_text": self.large_text})
+                                    appearance=self.appearance, options={"large_text": self.large_text},
+                                    mask=self.window.mask_selector.currentData())
             self.window.trace.setPlainText(self.outcome.log.text())
             self.window.save_log_button.setEnabled(True)
+            if self.outcome.qr is not None:
+                qr = self.outcome.qr
+                self.window.mask_scores.set_result(qr, self.window.mask_selector.currentData() is None)
+                self.window.specification.setText(f"VERSION 1   /   ECC L   /   MASK {qr.mask}")
             if not self.outcome.successful:
                 self.window.result_badge.setText("生成失败")
                 self.window.set_status(f"生成失败 · {self.outcome.error}", error=True)
@@ -79,7 +92,7 @@ class WorkbenchController(QObject):
             self.window.save_action.setEnabled(True)
             self.window.large_preview_button.setEnabled(True)
             self.window.result_badge.setText("生成成功")
-            self.window.set_status("生成成功 · 可扫描预览或保存 PNG；日志已记录完整编码过程。")
+            self.window.set_status(f"生成成功 · 掩码 {qr.mask}，总罚分 {qr.mask_scores[qr.mask].total}；可在「掩码评分」查看全部候选。")
             if self.appearance.warnings():
                 self.window.set_status("生成成功 · " + " ".join(self.appearance.warnings()))
             self.update_history()

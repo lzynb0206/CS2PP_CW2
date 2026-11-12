@@ -40,12 +40,12 @@ def apply_theme(app: QApplication, large_text: bool = False) -> None:
     app.setStyleSheet(stylesheet)
 
 
-def run_desktop(history_store=None) -> int:
+def run_desktop(history_store=None, mask=None) -> int:
     app = QApplication([sys.argv[0]])
     app.setApplicationName("QR Workbench")
     app.setApplicationVersion(__version__)
     app.setOrganizationName("CS2PP")
     apply_theme(app)
-    window = MainWindow(history_store)
+    window = MainWindow(history_store, mask)
     window.show()
     return app.exec()

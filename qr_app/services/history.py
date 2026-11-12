@@ -81,7 +81,12 @@ class HistoryStore:
                 raise ValueError("Invalid generation success value.")
             if row["ecc_level"] not in ("L", "M", "Q", "H"):
                 raise ValueError("Invalid ECC level.")
-            if not 1 <= int(row["version"]) <= 40 or not 0 <= int(row["mask"]) <= 7:
+            if not 1 <= int(row["version"]) <= 40:
+                raise ValueError("Invalid QR version.")
+            if row["mask"] == "":
+                if row["success"] == "true":
+                    raise ValueError("Successful generation requires an actual mask.")
+            elif not 0 <= int(row["mask"]) <= 7:
                 raise ValueError("Invalid QR version or mask.")
             if row["input_bytes"] and int(row["input_bytes"]) < 0:
                 raise ValueError("Invalid input byte count.")
@@ -90,14 +95,14 @@ class HistoryStore:
 
     def record(self, text: str, *, successful: bool, timestamp: str,
                options: dict, error: str = "", version: int = 1,
-               ecc_level: str = "L", mask: int = 0) -> str:
+               ecc_level: str = "L", mask: int | None = 0) -> str:
         request_id = str(uuid4())
         try:
             byte_count = str(len(text.encode("iso-8859-1")))
         except UnicodeEncodeError:
             byte_count = ""
         row = {"timestamp": timestamp, "id": request_id, "text": text,
-               "version": str(version), "ecc_level": ecc_level, "mask": str(mask),
+               "version": str(version), "ecc_level": ecc_level, "mask": "" if mask is None else str(mask),
                "options": json.dumps(options, ensure_ascii=False, sort_keys=True),
                "success": "true" if successful else "false", "input_bytes": byte_count,
                "error": error}

@@ -11,6 +11,7 @@ from qr_app import __version__
 from qr_app.core.encoder import DEMO_TEXTS
 from qr_app.gui.controller import WorkbenchController
 from qr_app.gui.preview import QRPreview
+from qr_app.gui.masks import MaskScoresWidget
 from qr_app.services.history import HistoryStore
 
 
@@ -33,7 +34,7 @@ def panel() -> tuple[QFrame, QVBoxLayout]:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, history_store: HistoryStore | None = None):
+    def __init__(self, history_store: HistoryStore | None = None, mask: int | None = None):
         super().__init__()
         self.setWindowTitle(f"QR 工作台 · {__version__}")
         self.resize(1220, 900)
@@ -80,6 +81,18 @@ class MainWindow(QMainWindow):
         self.capacity = label("0 / 17 字节", "muted")
         inputs.addWidget(self.capacity)
         inputs.addWidget(label("使用 ISO-8859-1 字符集，不支持中文和希腊字母。输入中的空格会被保留。", "muted", True))
+        mask_row = QHBoxLayout()
+        mask_label = label("掩码")
+        self.mask_selector = QComboBox()
+        self.mask_selector.setAccessibleName("自动或手动选择掩码")
+        self.mask_selector.addItem("自动选择（最低罚分）", None)
+        for number in range(8):
+            self.mask_selector.addItem(f"手动 · 掩码 {number}", number)
+        self.mask_selector.setCurrentIndex(self.mask_selector.findData(mask))
+        mask_label.setBuddy(self.mask_selector)
+        mask_row.addWidget(mask_label)
+        mask_row.addWidget(self.mask_selector, 1)
+        inputs.addLayout(mask_row)
         self.generate_button = QPushButton("生成二维码")
         self.generate_button.setObjectName("primary")
         self.generate_button.setMinimumHeight(42)
@@ -131,7 +144,8 @@ class MainWindow(QMainWindow):
         self.preview.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         preview_layout.addWidget(self.preview, 1)
         footer = QHBoxLayout()
-        footer.addWidget(label("VERSION 1   /   ECC L   /   MASK 0", "spec"))
+        self.specification = label("VERSION 1   /   ECC L   /   MASK 待生成", "spec")
+        footer.addWidget(self.specification)
         footer.addStretch()
         self.save_image_button = QPushButton("保存 PNG")
         self.save_image_button.setEnabled(False)
@@ -166,6 +180,8 @@ class MainWindow(QMainWindow):
             text_view.setLineWrapMode(QPlainTextEdit.NoWrap)
         self.tabs.addTab(self.trace, "编码日志")
         self.tabs.addTab(self.matrix_view, "数字矩阵")
+        self.mask_scores = MaskScoresWidget()
+        self.tabs.addTab(self.mask_scores, "掩码评分")
         log_layout.addWidget(self.tabs)
         output_splitter.addWidget(log_panel)
         output_splitter.setSizes([430, 245])

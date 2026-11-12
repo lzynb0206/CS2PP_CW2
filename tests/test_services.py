@@ -49,10 +49,13 @@ class ServiceTests(unittest.TestCase):
             records = HistoryStore(folder / "history.csv").read()
             self.assertEqual(records["success"].tolist(), ["true", "false"])
 
-    def test_demo_exports_match_v1(self):
+    def test_manual_zero_demo_images_match_v1_and_logs_include_scores(self):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
-            self.assertEqual(main(["--demo", "--demo-dir", directory, "--history-file", str(Path(directory) / "history.csv")]), 0)
-            for source in (root / "demos").iterdir():
+            self.assertEqual(main(["--demo", "--mask", "0", "--demo-dir", directory, "--history-file", str(Path(directory) / "history.csv")]), 0)
+            for source in (root / "demos").glob("*.png"):
                 self.assertEqual((Path(directory) / source.name).read_bytes(), source.read_bytes())
+            for index in range(1, 6):
+                log = (Path(directory) / f"demo_{index}.txt").read_text()
+                self.assertIn("All mask penalties" if index <= 3 else "ERROR", log)
             self.assertEqual(len(HistoryStore(Path(directory) / "history.csv").read()), 5)

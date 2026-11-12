@@ -1,4 +1,4 @@
-# QR 工作台 · 版本 1.3
+# QR 工作台 · 版本 1.4
 
 CS2PP Python Application Group Project 的 PySide6 桌面基础版。
 运行程序直接打开窗口；命令行与桌面共用 Version 1-L 编码核心。
@@ -33,13 +33,13 @@ PySide6 是按用户要求新增的桌面库，课程是否允许仍需确认。
 1. 左侧输入文字或短网址，也可载入五个作业指定样例。
 2. 点击「生成二维码」，右侧显示二维码，下方显示编码日志和数字矩阵。
 3. 点击「保存 PNG」或「导出日志」，通过系统文件对话框选择保存位置。
-4. 输入改变时清除旧结果；无效输入保留错误日志，并禁用图片保存。
+4. 输入或掩码改变时清除旧结果；无效输入保留错误日志，并禁用图片保存。
 5. 点击右上角「历史与统计」，查看持久保存的生成记录、纠错等级次数和每日成功／失败趋势。
 6. 「外观与无障碍」调整二维码配色、尺寸、留白、外边框和界面字号；生成后可「放大预览」。
 7. 「Information」解释输入处理、数据表示、隐私与二维码风险。
 
 支持 1–17 字节 ISO-8859-1 文字，保留空格与换行。规格固定为 Version 1、
-ECC L、Byte Mode、Mask 0。无网络请求；每次生成会自动保存使用历史。
+ECC L、Byte Mode；掩码默认自动选择，也可手动选 0–7。无网络请求；每次生成会自动保存使用历史。
 保存的图片和日志可能包含输入内容，分享前请检查；二维码不会验证 URL 安全。
 菜单支持生成、保存、关闭和说明；保存使用系统标准快捷键。
 
@@ -48,15 +48,17 @@ ECC L、Byte Mode、Mask 0。无网络请求；每次生成会自动保存使用
 ```sh
 python main.py --cli
 python main.py --text known --output output/known.png --log output/known.txt
-python main.py --demo
+python main.py --text known --mask 3
+python main.py --demo --mask auto
 python -m unittest discover -s tests -v
 ```
 
-`--demo-dir` 可更改样例输出目录；`--version` 显示版本。
+`--demo-dir` 可更改样例输出目录（默认 `output/demos`）；`--version` 显示版本。
+`--mask auto`（默认）或 `--mask 0` 至 `--mask 7` 对 GUI、CLI、演示模式均生效。
 `--history-file /path/to/history.csv` 可指定历史文件，对 GUI、CLI、演示模式均有效。
 `--web`、`--port`、`--open-browser` 已移除。
 三个有效样例生成 PNG；希腊字母样例报告编码错误；25 字节样例报告容量错误。
-五份指定日志保存在 [demos](demos)。
+[demos](demos) 保留 1.0 的掩码 0 图片和日志参考；本版新生成的日志另含全部掩码评分。
 
 ## 生成历史与统计扩展
 
@@ -65,9 +67,9 @@ GUI、CLI 和五样例演示每次请求都使用 pandas 写入项目目录下�
 首次请求自动创建文件；关闭再打开会读取历史。`data/` 已被 Git 忽略，实际使用记录不会提交到 GitHub。
 
 每条记录包含带时区时间、UUID、**输入原文**、请求版本、ECC 等级、掩码、
-JSON 选项、成功标记、可编码时的输入字节数及失败原因。当前编码器固定为 V1/L/0；
+JSON 选项、成功标记、可编码时的输入字节数及失败原因。当前编码器固定为 V1/L，掩码字段记录实际采用的编号；
 选项记录来源（桌面／CLI／演示）、编码模式和实际渲染设置，CLI 另存用户指定的输出路径。
-失败请求同样记录；编辑文字、查看历史、导出文件和清除输入不算新的生成请求。
+失败请求同样记录；尚未完成矩阵生成时掩码留空。JSON 选项保存请求模式、最低罚分掩码和八组评分。旧版 CSV 无需迁移。编辑文字、查看历史、导出文件和清除输入不算新的生成请求。
 
 「历史与统计」提供总请求／成功／失败数量、ECC 请求次数柱状图、按记录时本地日期
 分组的成功／失败折线图，以及可选择查看完整内容的历史表格。图表统计全部已保存记录；
@@ -115,6 +117,35 @@ CSV 原样保留文本，包括可能以 `=` 等符号开头的内容，建议�
 没有新增应用依赖。二维码图片扫描验证使用 macOS 系统 Vision，仅为开发验证工具。
 详见 [外观设置截图](evidence/appearance-settings.png) 和 [扫码验证记录](evidence/appearance-scan.txt)。
 
+## 八种掩码与最佳选择
+
+左侧「掩码」默认自动；生成时对全部 8 个候选写入各自的格式信息，计算四项罚分，
+选总分最小者。同分取较小编号。手动选择仍会计算和报告全部候选，实际输出尊重手动选择。
+掩码仅翻转数据/ECC 模块，不翻转功能图案；两份格式位均与最终选择对应。
+
+「掩码评分」标签显示 N1、N2、N3、N4、总分及采用/最低标记；「展开评分」可查看完整表格。
+每次生成的编码日志和 pandas 历史都保存选项及评分，改变选择会禁用旧结果保存。
+
+| 评分 | 本程序使用的计算约定 |
+|---|---|
+| N1 | 横向、纵向同色连续至少 5 格罚 3 分，之后每格加 1 |
+| N2 | 每个同色 2 × 2 方块加 3 分，重叠也计算 |
+| N3 | 类似定位图案的 1:1:3:1:1 连续段比例，含放大比例；四倍浅色边界满足的方向各加 40，矩阵外视为浅色 |
+| N4 | 深色比例处于含端点的 45%–55% 时为 0；向外每扩展 5 个百分点加 10 |
+
+评分使用写入格式位后的完整 21 × 21 矩阵；外观颜色、留白和装饰边框不参与四项罚分。
+N3 的矩阵外浅色只影响该规则；N1/N2/N4 不把输出留白计入面积。
+此处采用 Project Nayuki 的连续段/边界解释，不能把仅搜索矩阵内部 11 位串所得分数混作同一基准。
+
+独立冻结基准 [mask_reference.json](tests/mask_reference.json) 包含 5 种输入 × 8 种掩码的
+矩阵和总分，附来源和源码 SHA-256。全部 40 个矩阵/总分与本实现一致，5 个自动选择一致。
+参考实现仅在临时目录用于生成基准，未安装到应用；正常测试只读 JSON，应用和测试无需 QR 库。
+开发者可从作者官方仓库单独取得参考源码，然后运行
+`python -m tools.build_mask_reference /path/to/qrcodegen.py` 复现冻结基准。
+
+`known` 的默认结果为掩码 7、1085 分；`--mask 0` 仍可复现 PDF 示例矩阵及原始 PNG。
+最低罚分是图案优化指标，不是对任意扫码设备的成功保证。
+
 ## 目录与职责
 
 ```text
@@ -123,7 +154,8 @@ qr_app/
   app.py                      参数解析：默认桌面，显式 CLI/演示模式
   cli.py                      命令行输入与五个样例导出
   core/
-    encoder.py                编码、纠错、矩阵、掩码、格式位与日志
+    encoder.py                编码、纠错、候选矩阵、格式位与日志
+    masking.py                八种掩码、四项罚分和最低分选择
     appearance.py             外观参数、预设、亮度对比和校验
     render.py                 matplotlib 生成方形模块、留白与可选外边框 PNG
   services/
@@ -137,6 +169,7 @@ qr_app/
     preview.py                保留白边、按整数模块缩放预览
     dialogs.py                Information 与系统保存对话框
     history.py                历史表格、详情与 matplotlib 统计图
+    masks.py                  掩码评分表与完整展开窗口
     appearance.py             外观编辑、风险提示和放大预览
     resources/theme.qss       黑白灰桌面主题
 ```
@@ -156,16 +189,16 @@ flowchart LR
 ```
 
 `core` 和 `services` 不导入 Qt；界面不实现二维码算法。后续个人扩展可接入
-服务层，避免将业务逻辑塞入窗口。已完成生成历史与使用统计、外观与无障碍定制两项扩展。
+服务层，避免将业务逻辑塞入窗口。已完成生成历史与使用统计、外观与无障碍定制、八种掩码与最佳选择三项扩展。
 
 ## 验证与范围
 
-[验证记录](docs/verification.md) 和 [37 项测试结果](evidence/appearance-tests.txt)
+[验证记录](docs/verification.md) 和 [48 项测试结果](evidence/mask-tests.txt)
 覆盖核心矩阵、GUI 交互、错误恢复、文件保存与 CLI。
 当前截图见 [桌面工作台](evidence/desktop-success.png)。
 历史网页版本的证据归档在 [evidence/v1](evidence/v1)，不作为当前 GUI 证据。
 
-`encoder.generate_qr` 仅支持 V1-L/Mask 0。桌面生成在主线程执行，适用于
+`encoder.generate_qr` 支持 V1-L，默认自动选择掩码或手动指定 0–7。桌面生成在主线程执行，适用于
 当前的小规模输入，不提供长任务或批处理。保存错误会提示且保留当前结果。
 尚无手机扫码/实验室演示、其他个人扩展、GitLab CI、真实小组/个人反思与提交信息。
 GitHub 是开发副本；学校 CSGitLab 提交及课程要求仍需完成。
@@ -174,6 +207,8 @@ GitHub 是开发副本；学校 CSGitLab 提交及课程要求仍需完成。
 
 - [作业原文](docs/assignment_original.txt) 与 [基础阶段原文](docs/v1_requirements_original.txt)。
 - [Thonky QR Tutorial](https://www.thonky.com/qr-code-tutorial/)：编码规则参考。
+- [Thonky 掩码公式](https://www.thonky.com/qr-code-tutorial/mask-patterns)：八个掩码坐标规则。
+- [Project Nayuki](https://www.nayuki.io/page/qr-code-generator-library)：评分边界解释和独立冻结测试基准。
 - [reedsolo](https://pypi.org/project/reedsolo/)：纠错库接口。
 - [pandas CSV I/O](https://pandas.pydata.org/docs/user_guide/io.html)：历史读写与数据整理。
 - [Matplotlib Qt embedding](https://matplotlib.org/stable/gallery/user_interfaces/embedding_in_qt_sgskip.html)：原生统计图。

@@ -27,19 +27,20 @@ class GenerationOutcome:
 
 def generate(text: str, *, history: HistoryStore | None = None,
              source: str = "desktop", options: dict | None = None,
-             appearance: Appearance | None = None) -> GenerationOutcome:
+             appearance: Appearance | None = None, mask: int | None = None) -> GenerationOutcome:
     style = appearance or Appearance()
     timestamp = datetime.now().astimezone().isoformat(timespec="microseconds")
     log = EncodingLog()
+    qr = None
     try:
         style.validate()
-        qr = generate_qr(text, log)
+        qr = generate_qr(text, log, mask=mask)
         outcome = GenerationOutcome(log=log, qr=qr, png=png_bytes(qr.matrix, appearance=style))
     except QRInputError as exc:
-        outcome = GenerationOutcome(log=log, error=str(exc))
+        outcome = GenerationOutcome(log=log, qr=qr, error=str(exc))
     except (OSError, ValueError, RuntimeError) as exc:
         log.add("ERROR", str(exc))
-        outcome = GenerationOutcome(log=log, error=str(exc))
+        outcome = GenerationOutcome(log=log, qr=qr, error=str(exc))
     outcome.appearance = style
     if history is not None:
         settings = dict(options or {})
@@ -47,9 +48,13 @@ def generate(text: str, *, history: HistoryStore | None = None,
                         image_scale=style.scale, quiet_zone=style.quiet_zone)
         # Keep selected settings even when validation fails; never invent a successful render.
         settings["appearance"] = style.options()
+        settings["mask_requested"] = "auto" if mask is None else mask
+        if qr is not None:
+            settings["best_mask"] = qr.best_mask
+            settings["mask_scores"] = [score.as_dict() for score in qr.mask_scores]
         try:
             history.record(text, successful=outcome.successful, timestamp=timestamp,
-                           options=settings, error=outcome.error or "")
+                           options=settings, error=outcome.error or "", mask=qr.mask if qr else None)
         except HistoryError as exc:
             # A storage problem must not discard a valid QR or pretend it was logged.
             outcome.history_error = str(exc)

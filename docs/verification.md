@@ -1,4 +1,4 @@
-# 桌面版 1.3 验证记录
+# 桌面版 1.4 验证记录
 
 环境：Python 3.13.9；numpy 2.5.4；reedsolo 1.7.0；matplotlib 3.11.2；
 PySide6 Essentials 6.12.0；pandas 3.0.6。桌面端使用 Qt Widgets，不运行 HTTP 服务。
@@ -14,7 +14,7 @@ python -m unittest discover -s tests -v
 - `test_qr.py`：PDF 参考矩阵逐格比对、有效载荷恢复、边界与错误日志、
   格式位、PNG 像素和四模块白边。
 - `test_services.py`：成功/失败导出、原子写入失败时保留旧文件、CLI 返回码、
-  五个样例的日志及图片与 1.0 完全一致。
+  手动掩码 0 的有效样例图片与 1.0 完全一致；新日志额外报告掩码评分。
 - `test_desktop.py`：实际 Qt 按钮点击、生成、旧结果失效、无效输入和恢复、
   保留 ISO-8859-1 不换行空格、PNG/日志保存、取消/写入失败、清除、样例和 Information。
 - `test_dialogs.py`：Qt 文件对话框默认扩展名与取消。自动化时使用 Qt 的
@@ -22,7 +22,7 @@ python -m unittest discover -s tests -v
 
 GUI 测试使用 Qt 自带 QtTest 和 offscreen 平台，不依赖浏览器或额外测试框架。
 保存动作测试只替换路径选择，实际文件写入仍执行；测试文件写入临时目录。
-当前完整回归共 37 项，全部通过，结果见 [appearance-tests.txt](../evidence/appearance-tests.txt)。
+当前完整回归共 48 项，全部通过，结果见 [mask-tests.txt](../evidence/mask-tests.txt)。
 
 ## 界面证据
 
@@ -43,7 +43,7 @@ macOS Vision 已将实际桌面预览控件的截图解码回 `known`，结果�
 ## 历史与实际限制
 
 1.0 的浏览器、CLI 和 macOS Vision 解码记录移至 [evidence/v1](../evidence/v1)，
-明确属于历史版本。当前回归测试确认五个样例输出与这些历史图片逐字节一致。
+明确属于历史版本。当前回归测试确认手动掩码 0 的有效样例 PNG 与历史图片逐字节一致。
 外部 Vision 解码工具用于验证，不属于应用中的图片解码扩展。
 
 上述证据不代替手机扫描屏幕、教学实验室电脑上的运行和现场讲解。
@@ -64,7 +64,7 @@ PySide6 是用户指定的新界面依赖，尚未据此宣称获得课程批准
 作业原文第 5 页要求的字段全部由 `services/history.py` 保存：timestamp、unique ID、
 text content、version、error correction level、mask pattern、user-selected options、
 generation success。另存输入字节数和失败原因；不支持 ISO-8859-1 的输入没有字节数。
-当前固定的 V1/L/0 如实记录为请求参数，未宣称实现版本、纠错等级或掩码选择扩展。
+1.2/1.3 的 V1/L/0 记录保持原样。1.4 记录实际最终掩码，生成矩阵前失败则留空；版本和纠错等级仍固定。
 
 新增测试覆盖：
 
@@ -92,7 +92,7 @@ generation success。另存输入字节数和失败原因；不支持 ISO-8859-1
 新增 `test_appearance.py` 和 `test_appearance_desktop.py` 共 10 项测试，覆盖
 颜色/尺寸校验、反色/低对比度拦截、各预设及边框的每个像素和模块、透明度、
 失败/成功请求的真实外观记录、设置取消与应用、保存结果、大字和键盘焦点、
-输入改变后关闭旧放大预览。原有 27 项测试继续通过，默认样例 PNG 与日志仍逐字节相同。
+输入改变后关闭旧放大预览。在 1.3 中原有 27 项测试通过，默认样例 PNG 与日志仍逐字节相同。1.4 默认掩码改为自动，并保留手动 0 的图片兼容检查。
 
 界面与图像样本由 `python -m tools.capture_appearance` 生成，全部使用临时输入 known：
 
@@ -110,3 +110,28 @@ generation success。另存输入字节数和失败原因；不支持 ISO-8859-1
 保留至少四模块静区、完整方形模块、不透明深前景/浅背景。亮度对比阈值属于
 本程序策略，参考 W3C 可读性公式，不能替代 QR 标准符合性测试。
 大字、键盘导航和最小窗口布局已检查；未做屏幕阅读器或真实视障用户测试。
+
+
+## 八种掩码与四项评分扩展
+
+新增 11 项检查，验证八种公式的手算真值表、功能区保护和二次 XOR 恢复、N1 长连续段、
+N2 重叠方块、N3 放大比例/两侧与矩阵边界、N4 整数边界、同分取小编号。
+对每种掩码读取两份格式位并反掩码还原原文；检查手动选择、自动选择、UI 评分、
+展开窗口、旧结果失效、CLI 参数、CSV 实际掩码和评分、旧历史兼容。
+
+Project Nayuki 官方仓库参考源码通过 GitHub 内容 API 读取到临时目录，
+冻结文件记录源码 SHA-256。应用代码未导入参考实现，测试无需联网/安装参考库。
+5 条独立输入 × 8 种掩码的 40 个最终矩阵及总分全部一致，自动选择结果也一致。
+N3 使用连续段比例与矩阵外浅色解释；评分候选含对应格式位，未用简化 11 位子串近似。
+
+运行 `python -m tools.capture_masks`，再运行
+`swift tools/verify_appearance.swift evidence/mask-scan` 检查已生成的 known 图片。
+样本包含 8 种掩码 × 黑白/浅暖底带边框、自动结果及 2 张实际 Qt 预览截图。
+截图和验证使用临时历史，不会写入真实使用记录。
+
+- [自动选择](../evidence/mask-automatic.png)
+- [手动选择](../evidence/mask-manual.png)
+- [完整评分表](../evidence/mask-scores.png)
+- [扫码结果](../evidence/mask-scan.txt)
+
+本次仍未增加版本/纠错等级选择；扫码验证是系统软件解码，不能代替现场目标硬件试扫。
