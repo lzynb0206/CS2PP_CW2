@@ -1,4 +1,4 @@
-"""Reverse the group's V1-L byte-mode QR format without a QR decoding library.
+"""Reverse the group's V1/V2 L/M/Q/H byte-mode QR format without a QR decoding library.
 
 Format recovery uses BCH Hamming distance (up to three damaged bits per copy).
 Only GF(256) Reed-Solomon arithmetic is delegated to the existing reedsolo.
@@ -8,13 +8,16 @@ References and scope: docs/decoding.md. Implementation: Codex-assisted extension
 from dataclasses import dataclass
 
 import numpy as np
-from reedsolo import RSCodec, ReedSolomonError
+from reedsolo import ReedSolomonError
 
 from qr_app.core.encoder import (
     EncodingLog, data_positions, format_bits, format_positions, function_patterns,
     matrix_text,
 )
 from qr_app.core.masking import apply_mask
+# Codex-assisted version/ECC extension: reverse the shared block specification.
+from qr_app.core.specification import specification
+from qr_app.core.codewords import recover_blocks
 
 
 class QRDecodeError(ValueError):
@@ -37,7 +40,7 @@ class DecodeResult:
 def read_format(matrix: np.ndarray, log: EncodingLog) -> tuple[str, int, tuple[int, int]]:
     """Independently recover both copies; reject two valid but conflicting headers."""
     copies = [sum(int(matrix[r, c]) << i for i, (r, c) in enumerate(positions))
-              for positions in format_positions()]
+              for positions in format_positions((matrix.shape[0] - 17) // 4)]
     log.add("两份格式信息 / Format copies", " / ".join(f"{value:015b}" for value in copies))
     recovered = []
     for value in copies:
@@ -91,40 +94,44 @@ def parse_payload(data: bytes, log: EncodingLog) -> bytes:
 
 
 def decode_matrix(matrix: np.ndarray, log: EncodingLog | None = None) -> DecodeResult:
-    """Decode an upright 21×21 module grid. Input is never modified."""
+    """Decode an upright 21×21 or 25×25 module grid. Input is never modified."""
     log = log if log is not None else EncodingLog()
     matrix = np.asarray(matrix)
-    if matrix.shape != (21, 21) or not np.isin(matrix, [0, 1]).all():
-        raise QRDecodeError("当前仅支持 Version 1 的 21 × 21 黑白模块矩阵。")
+    if matrix.shape not in ((21, 21), (25, 25)) or not np.isin(matrix, [0, 1]).all():
+        raise QRDecodeError("当前支持 Version 1/2 的 21 × 21 / 25 × 25 黑白模块矩阵。")
     matrix = matrix.astype(np.uint8, copy=True)
-    fixed, reserved = function_patterns()
+    version = (matrix.shape[0] - 17) // 4
+    fixed, reserved = function_patterns(version)
     constant = reserved.copy()
-    for copy in format_positions():
+    for copy in format_positions(version):
         for row, col in copy:
             constant[row, col] = False
     if np.any(matrix[constant] != fixed[constant]):
-        raise QRDecodeError("定位图案、分隔线或时序图案损坏；请使用正视、方形模块的清晰图片。")
+        raise QRDecodeError("定位图案、分隔线、校正图案或时序图案损坏；请使用正视、方形模块的清晰图片。")
     log.add("识别模块 / Sampled matrix", matrix_text(matrix))
     level, mask, distances = read_format(matrix, log)
-    if level != "L":
-        raise QRDecodeError(f"识别到 Version 1 / ECC {level}；当前解码器仅支持小组已实现的 ECC L。")
+    spec = specification(version, level)
+    log.add("识别规格 / Specification", spec.describe())
     unmasked = apply_mask(matrix, reserved, mask)
     log.add("撤销掩码 / Unmasked data", matrix_text(unmasked))
     bits = "".join(str(int(unmasked[r, c])) for r, c in data_positions(reserved))
-    received = bytes(int(bits[i:i + 8], 2) for i in range(0, len(bits), 8))
-    log.add("提取数据 / 26 codewords", f"{bits}\nhex: {received.hex(' ')}")
-    codec = RSCodec(7, nsize=255, fcr=0, prim=0x11D, generator=2)
+    payload_bits = bits[:spec.total_codewords * 8]
+    remainder = bits[spec.total_codewords * 8:]
+    log.add("余数位 / Remainder bits", remainder)
+    if remainder != "0" * spec.remainder_bits:
+        raise QRDecodeError("余数位损坏；反掩码后应全为 0。")
+    received = bytes(int(payload_bits[i:i + 8], 2) for i in range(0, len(payload_bits), 8))
+    log.add(f"提取数据 / {spec.total_codewords} codewords", f"{payload_bits}\nhex: {received.hex(' ')}")
     try:
-        data, repaired, positions = codec.decode(received)
+        data, corrected, reports = recover_blocks(received, spec)
     except ReedSolomonError as exc:
         raise QRDecodeError("Reed–Solomon 纠错失败：数据损坏过多或网格识别不准确。") from exc
-    corrected = tuple(sorted(int(index) for index in positions))
-    if len(corrected) > 3 or not all(codec.check(repaired)):
-        raise QRDecodeError("纠错结果未通过校验，无法可靠恢复文字。")
-    log.add("Reed–Solomon 纠错", f"19 data + 7 ECC; repaired {len(corrected)} codewords; positions (0-based): {corrected}")
+    log.add("Reed–Solomon 纠错", f"{spec.data_codewords} data + {spec.ecc_codewords} ECC; "
+            f"repaired {len(corrected)} codewords; positions (0-based stream): {corrected}")
+    log.add("解交织与分块 / Blocks", str(reports))
     log.add("恢复后的数据码字 / Corrected data", bytes(data).hex(" "))
     payload = parse_payload(bytes(data), log)
     text = payload.decode("iso-8859-1")
     log.add("解码原文 / Text repr", repr(text))
     log.add("Result", "SUCCESS")
-    return DecodeResult(text, payload, matrix, mask, corrected, distances, log)
+    return DecodeResult(text, payload, matrix, mask, corrected, distances, log, version, level)

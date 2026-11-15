@@ -9,8 +9,9 @@ from qr_app.core.appearance import Appearance, rgb
 
 def png_bytes(matrix: np.ndarray, scale: int = 16, *, appearance: Appearance | None = None) -> bytes:
     """Return an opaque lossless PNG; never modify the encoded matrix or quiet zone."""
-    if matrix.shape != (21, 21) or not np.isin(matrix, (0, 1)).all():
-        raise ValueError("Expected a binary 21 x 21 Version 1 matrix.")
+    # Codex-assisted version/ECC extension; both versions retain square modules.
+    if matrix.shape not in ((21, 21), (25, 25)) or not np.isin(matrix, (0, 1)).all():
+        raise ValueError("Expected a binary 21 x 21 or 25 x 25 QR matrix.")
     style = appearance or Appearance(scale=scale)
     style.validate()
     margin = style.quiet_zone + (2 if style.frame else 0)

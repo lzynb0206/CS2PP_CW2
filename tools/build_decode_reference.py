@@ -21,12 +21,13 @@ def main():
     latin = " \x00\r\n\xa0éÿ<> "
     settings = [("controls", [segment.make_bytes(latin.encode("latin-1"))], 1, "L", latin),
                 ("two_segments", [segment.make_bytes(b"ab"), segment.make_bytes(b" c")], 1, "L", "ab c"),
-                ("version_2", [segment.make_bytes(b"known")], 2, "L", None),
+                ("version_2", [segment.make_bytes(b"known")], 2, "L", "known"),
+                ("version_3", [segment.make_bytes(b"known")], 3, "L", None),
                 ("numeric", [segment.make_numeric("12345678")], 1, "L", None),
                 ("alphanumeric", [segment.make_alphanumeric("KNOWN")], 1, "L", None),
                 ("eci", [segment.make_eci(26), segment.make_bytes("你好".encode())], 1, "L", None)]
     for level in "MQH":
-        settings.append((f"ecc_{level}", [segment.make_bytes(b"known")], 1, level, None))
+        settings.append((f"ecc_{level}", [segment.make_bytes(b"known")], 1, level, "known"))
     levels = dict(zip("LMQH", (code.Ecc.LOW, code.Ecc.MEDIUM, code.Ecc.QUARTILE, code.Ecc.HIGH)))
     for name, segments, version, level, expected in settings:
         qr = code.encode_segments(segments, levels[level], version, version, 5, False)

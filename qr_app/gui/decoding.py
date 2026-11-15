@@ -38,7 +38,7 @@ class DecodeDialog(QDialog):
         title = QLabel("从二维码图片恢复文字")
         title.setObjectName("appTitle")
         root.addWidget(title)
-        hint = QLabel("支持单个正视二维码：Version 1 · ECC L · Byte / ISO-8859-1 · 掩码 0–7。\n"
+        hint = QLabel("支持单个正视二维码：Version 1/2 · ECC L/M/Q/H · Byte / ISO-8859-1 · 掩码 0–7。\n"
                       "PNG / JPEG / BMP；可识别 90° 整倍数旋转。请保留完整定位图案和清晰方形模块。")
         hint.setObjectName("muted")
         hint.setWordWrap(True)

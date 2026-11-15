@@ -1,4 +1,4 @@
-# 桌面版 1.5 验证记录
+# 桌面版 1.6 验证记录
 
 环境：Python 3.13.9；numpy 2.5.4；reedsolo 1.7.0；matplotlib 3.11.2；
 PySide6 Essentials 6.12.0；pandas 3.0.6。桌面端使用 Qt Widgets，不运行 HTTP 服务。
@@ -22,7 +22,7 @@ python -m unittest discover -s tests -v
 
 GUI 测试使用 Qt 自带 QtTest 和 offscreen 平台，不依赖浏览器或额外测试框架。
 保存动作测试只替换路径选择，实际文件写入仍执行；测试文件写入临时目录。
-当前完整回归共 68 项，全部通过，结果见 [decode-tests.txt](../evidence/decode-tests.txt)。
+当前完整回归共 83 项，全部通过，结果见 [specification-tests.txt](../evidence/specification-tests.txt)。
 
 ## 界面证据
 
@@ -48,7 +48,7 @@ macOS Vision 已将实际桌面预览控件的截图解码回 `known`，结果�
 
 上述证据不代替手机扫描屏幕、教学实验室电脑上的运行和现场讲解。
 PySide6 是用户指定的新界面依赖，尚未据此宣称获得课程批准。
-目前完成历史统计、外观无障碍、八掩码、图片解码四项扩展；版本/ECC 选择、分步演示、学校 GitLab CI 和个人/小组反思仍待完成。
+目前完成历史统计、外观无障碍、八掩码、图片解码、版本/ECC 五项扩展；分步演示、学校 GitLab CI 和个人/小组反思仍待完成。
 
 ## 黑白灰主题更新
 
@@ -139,9 +139,9 @@ N3 使用连续段比例与矩阵外浅色解释；评分候选含对应格式�
 
 ## 图片反向解码扩展
 
-新增 20 项测试，全量回归 68 项通过；[解码实现与测试范围](decoding.md) 记录细节。
+1.5 新增 20 项测试，当时全量回归 68 项通过；[解码实现与测试范围](decoding.md) 记录细节。
 原有 40 个独立矩阵分别以四个直角方向栅格化，160 次图片解码全部恢复原文及掩码。
-新增 9 个独立边界向量包含控制字符、多 Byte 段、V2、其他 ECC 和不支持的模式。
+1.5 的 9 个边界向量在 1.6 增至 10 个：新增 V3 拒绝；V2 和其他 ECC 随规格扩展改为成功。
 测试同时覆盖真实图片 I/O、BCH/RS 修复、无效输入、CLI、Qt 导入/复制/保存/取消/错误恢复。
 
 使用 `python -m tools.capture_decode` 生成原生 Qt 图片解码证据：
@@ -149,9 +149,36 @@ N3 使用连续段比例与矩阵外浅色解释；评分候选含对应格式�
 - [解码原文](../evidence/decode-success.png)
 - [三码字纠错](../evidence/decode-corrected.png)
 - [解码日志](../evidence/decode-trace.png)
-- [不支持 V2 的提示](../evidence/decode-unsupported.png)
+- [不支持 V3 的提示](../evidence/decode-unsupported.png)
 - [最小窗口](../evidence/decode-compact.png)
 - [复现用图片](../evidence/decode-samples)
 
 该扩展实现限定规格的图片反向流程；不将它描述成通用相机/透视二维码扫描器。
 原有 macOS Vision 证据继续作为外部生成验证。没有新增应用依赖，真实历史没有被测试写入。
+
+
+## 版本与纠错等级扩展
+
+1.6 新增 15 项测试，完整回归 83 项通过。参数与行为详见 [版本/ECC 说明](version_ecc.md)。
+八种版本/ECC 组合各使用 known 与含 Latin-1/控制字符的满容量输入，再分别生成八个掩码，
+128 个矩阵及总分、16 个自动选择与独立 Project Nayuki 基准一致。
+对应图片四方向共 512 次解码全部成功，且每种组合均验证其 RS 纠错上限样本。
+
+V2 辅助定位图案、7 个余数位、不同格式位坐标和容量+1 边界均有检查。
+原来固定 V1-L 的基础阶段失败测试改为显式指定 V1-L；默认 25 字节样例现在成功生成 V2-L。
+历史成功记录真实规格；自动选择前失败的未定字段为空并计入 Unresolved，旧 CSV 可继续读取。
+
+`python -m tools.capture_specification` 检查原生 Qt 选择、自动升级、容量失败、V2 外观与解码，
+用临时历史记录 12 次请求（10 成功、2 失败），图表数据为 L=3/M=2/Q=2/H=4/Unresolved=1。
+
+- [自动使用 V2](../evidence/specification-auto-v2.png)
+- [手动 V2-H](../evidence/specification-manual-v2h.png)
+- [容量不足](../evidence/specification-capacity-error.png)
+- [V2 外观尺寸](../evidence/specification-appearance.png)
+- [解码 V2-H](../evidence/specification-decode-v2h.png)
+- [混合规格统计](../evidence/specification-history.png)
+- [完整测试结果](../evidence/specification-tests.txt)
+- [独立系统扫描结果](../evidence/specification-scan.txt)
+
+所有新增规格均由独立 macOS Vision 从 PNG 恢复 known（8/8）。应用不依赖此系统扫描工具。
+这项完成后，六个功能扩展方向已实现五个，尚未实现可视化分步讲解；学校提交材料仍单独跟进。

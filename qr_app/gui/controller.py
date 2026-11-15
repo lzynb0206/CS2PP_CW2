@@ -4,7 +4,8 @@ from PySide6.QtCore import QObject, Slot
 from PySide6.QtWidgets import QApplication, QMessageBox
 from PySide6.QtCore import Qt
 
-from qr_app.core.encoder import MAX_BYTES, matrix_text
+from qr_app.core.encoder import matrix_text
+from qr_app.core.specification import QRInputError, candidates, select_specification
 from qr_app.gui.dialogs import InformationDialog, choose_export_path
 from qr_app.gui.history import HistoryDialog
 from qr_app.gui.appearance import AppearanceDialog, LargePreviewDialog
@@ -38,6 +39,50 @@ class WorkbenchController(QObject):
         window.appearance_button.clicked.connect(self.show_appearance)
         window.large_preview_button.clicked.connect(self.show_large_preview)
         window.mask_selector.currentIndexChanged.connect(self.mask_changed)
+        window.version_selector.currentIndexChanged.connect(self.spec_changed)
+        window.ecc_selector.currentIndexChanged.connect(self.spec_changed)
+        self.update_capacity()
+
+    def display_specification(self):
+        version = self.window.version_selector.currentData()
+        level = self.window.ecc_selector.currentData()
+        try:
+            count = len(self.window.input_text().encode("iso-8859-1"))
+        except UnicodeEncodeError:
+            count = 0
+        try:
+            return select_specification(count, version, level)
+        except QRInputError:
+            return max(candidates(version, level), key=lambda item: item.capacity)
+
+    def update_capacity(self):
+        """Codex-assisted extension: preview effective settings without generating/history."""
+        spec = self.display_specification()
+        try:
+            count = len(self.window.input_text().encode("iso-8859-1"))
+            self.window.capacity.setText(f"{count} / {spec.capacity} 字节" + (" · 超出容量" if count > spec.capacity else ""))
+        except UnicodeEncodeError:
+            count = 0
+            self.window.capacity.setText("包含 ISO-8859-1 不支持的字符")
+        notice = f"当前：V{spec.version} / {spec.ecc_level} · {spec.size} × {spec.size}。"
+        if count > spec.capacity:
+            notice += "容量不足，请缩短输入或调整版本/纠错等级。"
+        elif self.window.version_selector.currentData() is None and spec.version == 2:
+            notice += "输入超出 V1 的所选等级容量，自动使用 V2。"
+        if self.window.ecc_selector.currentData() is None:
+            notice += "自动纠错按作业要求采用最低等级 L。"
+        elif spec.ecc_level != "L":
+            notice += "较高纠错等级会减少可存文字容量。"
+        self.window.spec_notice.setText(notice)
+        preset = next((item.name for item in PRESETS.values() if item.appearance == self.appearance), "自定义")
+        pixels = self.appearance.pixels_for(spec.size)
+        self.window.appearance_summary.setText(f"{preset} · 导出 {pixels} × {pixels} px · 留白 {self.appearance.quiet_zone} 模块 · 对比度 {self.appearance.contrast:.2f}:1")
+
+    @Slot()
+    def spec_changed(self):
+        self.reset_result()
+        self.update_capacity()
+        self.window.set_status("版本或纠错等级已修改 · 请重新生成二维码。")
 
     @Slot()
     def show_decoder(self):
@@ -57,7 +102,7 @@ class WorkbenchController(QObject):
         self.window.trace.clear()
         self.window.matrix_view.clear()
         self.window.mask_scores.clear()
-        self.window.specification.setText("VERSION 1   /   ECC L   /   MASK 待生成")
+        self.window.specification.setText("VERSION / ECC / MASK 待生成")
         self.window.save_image_button.setEnabled(False)
         self.window.save_log_button.setEnabled(False)
         self.window.save_action.setEnabled(False)
@@ -67,12 +112,7 @@ class WorkbenchController(QObject):
     @Slot()
     def input_changed(self):
         self.reset_result()
-        text = self.window.input_text()
-        try:
-            size = len(text.encode("iso-8859-1"))
-            self.window.capacity.setText(f"{size} / {MAX_BYTES} 字节" + (" · 超出容量" if size > MAX_BYTES else ""))
-        except UnicodeEncodeError:
-            self.window.capacity.setText("包含 ISO-8859-1 不支持的字符")
+        self.update_capacity()
         self.window.set_status("输入已修改 · 请生成新的二维码。")
 
     @Slot()
@@ -86,25 +126,27 @@ class WorkbenchController(QObject):
         try:
             self.outcome = generate(self.window.input_text(), history=self.history_store,
                                     appearance=self.appearance, options={"large_text": self.large_text},
-                                    mask=self.window.mask_selector.currentData())
+                                    mask=self.window.mask_selector.currentData(),
+                                    version=self.window.version_selector.currentData(),
+                                    ecc_level=self.window.ecc_selector.currentData())
             self.window.trace.setPlainText(self.outcome.log.text())
             self.window.save_log_button.setEnabled(True)
             if self.outcome.qr is not None:
                 qr = self.outcome.qr
                 self.window.mask_scores.set_result(qr, self.window.mask_selector.currentData() is None)
-                self.window.specification.setText(f"VERSION 1   /   ECC L   /   MASK {qr.mask}")
+                self.window.specification.setText(f"VERSION {qr.version}   /   ECC {qr.ecc_level}   /   MASK {qr.mask}")
             if not self.outcome.successful:
                 self.window.result_badge.setText("生成失败")
                 self.window.set_status(f"生成失败 · {self.outcome.error}", error=True)
                 self.update_history()
                 return
-            self.window.preview.set_png(self.outcome.png, self.appearance.modules)
+            self.window.preview.set_png(self.outcome.png, self.outcome.modules)
             self.window.matrix_view.setPlainText(matrix_text(self.outcome.qr.matrix))
             self.window.save_image_button.setEnabled(True)
             self.window.save_action.setEnabled(True)
             self.window.large_preview_button.setEnabled(True)
             self.window.result_badge.setText("生成成功")
-            self.window.set_status(f"生成成功 · 掩码 {qr.mask}，总罚分 {qr.mask_scores[qr.mask].total}；可在「掩码评分」查看全部候选。")
+            self.window.set_status(f"生成成功 · V{qr.version}/{qr.ecc_level}，容量 {qr.specification.capacity} 字节；掩码 {qr.mask}，总罚分 {qr.mask_scores[qr.mask].total}。")
             if self.appearance.warnings():
                 self.window.set_status("生成成功 · " + " ".join(self.appearance.warnings()))
             self.update_history()
@@ -125,7 +167,8 @@ class WorkbenchController(QObject):
             self.appearance_dialog.raise_()
             return
         matrix = self.outcome.qr.matrix if self.outcome and self.outcome.successful else None
-        dialog = AppearanceDialog(self.appearance, self.large_text, matrix, self.window)
+        dialog = AppearanceDialog(self.appearance, self.large_text, matrix, self.window,
+                                  symbol_size=self.display_specification().size)
         self.appearance_dialog = dialog
         dialog.setAttribute(Qt.WA_DeleteOnClose)
         dialog.accepted.connect(lambda: self.apply_appearance(dialog))
@@ -147,8 +190,7 @@ class WorkbenchController(QObject):
             font = widget.font()
             font.setPointSize(13 if self.large_text else 10)
             widget.setFont(font)
-        preset = next((item.name for item in PRESETS.values() if item.appearance == style), "自定义")
-        self.window.appearance_summary.setText(f"{preset} · 导出 {style.pixels} × {style.pixels} px · 留白 {style.quiet_zone} 模块 · 对比度 {style.contrast:.2f}:1")
+        self.update_capacity()
         if changed:
             self.reset_result()
         self.window.set_status("外观设置已应用 · 请重新生成二维码。" if changed else "界面设置已应用。")
@@ -177,7 +219,7 @@ class WorkbenchController(QObject):
     def clear(self):
         self.window.text_input.clear()
         self.reset_result()
-        self.window.capacity.setText(f"0 / {MAX_BYTES} 字节")
+        self.update_capacity()
         self.window.set_status("已清除输入与结果。")
         self.window.text_input.setFocus()
 

@@ -86,7 +86,7 @@ class HistoryDialog(QDialog):
         charts_layout = QVBoxLayout(charts)
         charts_layout.setContentsMargins(0, 12, 0, 0)
         charts_layout.addWidget(self.canvas, 1)
-        caption = QLabel("左：各纠错等级的请求次数（含失败）。右：按记录时的本地日期统计成功与失败次数。")
+        caption = QLabel("左：各纠错等级次数（含失败）；Unresolved 为自动选择前失败、等级未确定的请求。右：每日成功与失败次数。")
         caption.setWordWrap(True)
         caption.setObjectName("muted")
         charts_layout.addWidget(caption)
@@ -137,7 +137,7 @@ class HistoryDialog(QDialog):
         summary = summarize(frame)
         self.summary_label.setText(f"总请求  {summary.total}     /     成功  {summary.succeeded}     /     失败  {summary.failed}")
         self.message.setText("暂无记录。生成一次二维码后即可查看统计。" if frame.empty
-                             else "统计包含全部已保存请求；历史明细按最新记录优先显示。当前生成器固定使用 ECC L。")
+                             else "统计包含全部已保存请求；历史明细按最新记录优先显示。支持 L/M/Q/H，未确定等级单列。")
         previous = self.table.model()
         model = HistoryTableModel(frame, self.table)
         self.table.setModel(model)

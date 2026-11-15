@@ -132,22 +132,23 @@ def decode_pixels(gray: np.ndarray, log: EncodingLog | None = None):
     log.add("图像二值化 / Threshold", f"{gray.shape[1]} × {gray.shape[0]} pixels; threshold {threshold:.2f}; dark = 1")
     finders = find_finders(binary)
     log.add("定位图案 / Finder centers", str(finders))
-    fixed, reserved = function_patterns()
-    constant = reserved.copy()
-    for copy in format_positions():
-        for row, col in copy:
-            constant[row, col] = False
     results, failures, unsupported = [], [], []
     for version, matrix, bounds in _grids(binary, finders):
-        if version != 1:
+        if version not in (1, 2):
             unsupported.append(version)
             continue
+        # Codex-assisted V2 extension: include its alignment pattern in validation.
+        fixed, reserved = function_patterns(version)
+        constant = reserved.copy()
+        for copy in format_positions(version):
+            for row, col in copy:
+                constant[row, col] = False
         for turns in range(4):
             upright = np.rot90(matrix, turns)
             if np.any(upright[constant] != fixed[constant]):
                 continue
             attempt = EncodingLog()
-            attempt.add("网格与方向 / Grid", f"Version 1; 21 × 21; rotation CCW {turns * 90}°; finder bounds {bounds}")
+            attempt.add("网格与方向 / Grid", f"Version {version}; {matrix.shape[0]} × {matrix.shape[0]}; rotation CCW {turns * 90}°; finder bounds {bounds}")
             try:
                 results.append(decode_matrix(upright, attempt))
             except QRDecodeError as exc:
@@ -165,5 +166,5 @@ def decode_pixels(gray: np.ndarray, log: EncodingLog | None = None):
         log.entries.extend(attempt.entries)
         raise error
     if unsupported:
-        raise QRDecodeError(f"识别到 Version {unsupported[0]} 网格；当前仅支持小组已实现的 Version 1。")
-    raise QRDecodeError("未找到完整的 Version 1 网格。请使用单个正视黑白二维码，保留定位图案；不支持透视、任意角度倾斜或镜像。")
+        raise QRDecodeError(f"识别到 Version {unsupported[0]} 网格；当前仅支持小组已实现的 Version 1/2。")
+    raise QRDecodeError("未找到完整的 Version 1/2 网格。请使用单个正视黑白二维码，保留定位图案；不支持透视、任意角度倾斜或镜像。")

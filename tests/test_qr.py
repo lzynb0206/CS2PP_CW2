@@ -47,7 +47,7 @@ class EncodingTests(unittest.TestCase):
             with self.subTest(text=text):
                 log = EncodingLog()
                 with self.assertRaisesRegex(QRInputError, reason):
-                    generate_qr(text, log)
+                    generate_qr(text, log, version=1, ecc_level="L")
                 self.assertIn("[Specification]", log.text())
                 self.assertIn("[Input", log.text())
                 self.assertIn("ERROR", log.text())

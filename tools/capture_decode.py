@@ -42,7 +42,7 @@ def main():
         matrix[row, col] ^= 1
     save_sample(samples / "three-errors.png", matrix)
     extra = json.loads((root / "tests/decode_reference.json").read_text())["cases"]
-    save_sample(samples / "unsupported-v2.png", next(case["matrix"] for case in extra if case["name"] == "version_2"))
+    save_sample(samples / "unsupported-v3.png", next(case["matrix"] for case in extra if case["name"] == "version_3"))
     app = QApplication([])
     apply_theme(app)
     with TemporaryDirectory() as directory:
@@ -55,12 +55,12 @@ def main():
         QTest.qWait(150)
         for image, screenshot in (("known-mask3.png", "decode-success.png"),
                                   ("three-errors.png", "decode-corrected.png"),
-                                  ("unsupported-v2.png", "decode-unsupported.png")):
+                                  ("unsupported-v3.png", "decode-unsupported.png")):
             with patch("qr_app.gui.decoding.choose_image_path", return_value=samples / image):
                 QTest.mouseClick(dialog.import_button, Qt.LeftButton)
             QTest.qWait(150)
             dialog.grab().save(str(evidence / screenshot))
-            if image != "unsupported-v2.png":
+            if image != "unsupported-v3.png":
                 assert dialog.outcome.successful and dialog.outcome.result.text == "known"
                 (evidence / image.replace(".png", "-decode.txt")).write_text(dialog.outcome.log.text())
                 if image == "known-mask3.png":
@@ -68,7 +68,7 @@ def main():
                     dialog.trace.moveCursor(QTextCursor.Start)
                     dialog.grab().save(str(evidence / "decode-trace.png"))
             else:
-                assert not dialog.outcome.successful and "Version 2" in dialog.outcome.error
+                assert not dialog.outcome.successful and "Version 3" in dialog.outcome.error
                 assert not dialog.copy_button.isEnabled()
         dialog.load_path(samples / "known-mask3.png")
         dialog.resize(780, 600)
@@ -77,7 +77,7 @@ def main():
         dialog.close()
         window.close()
         assert not history.path.exists()
-    print("PASS: native Qt import, recovered text, three-codeword repair, V2 rejection, compact layout; no history writes.")
+    print("PASS: native Qt import, recovered text, three-codeword repair, V3 rejection, compact layout; no history writes.")
 
 
 if __name__ == "__main__":

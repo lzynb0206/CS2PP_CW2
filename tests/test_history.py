@@ -30,7 +30,7 @@ class HistoryTests(unittest.TestCase):
         for row in frame.to_dict("records"):
             self.assertEqual(UUID(row["id"]).version, 4)
             self.assertIsNotNone(datetime.fromisoformat(row["timestamp"]).tzinfo)
-            self.assertEqual((row["version"], row["ecc_level"]), ("1", "L"))
+            self.assertEqual((row["version"], row["ecc_level"]), ("1", "L") if row["success"] == "true" else ("", ""))
             if row["success"] == "true":
                 self.assertIn(row["mask"], list(map(str, range(8))))
             else:

@@ -79,9 +79,13 @@ class HistoryStore:
                 raise ValueError("History timestamps must include a UTC offset.")
             if row["success"] not in ("true", "false"):
                 raise ValueError("Invalid generation success value.")
-            if row["ecc_level"] not in ("L", "M", "Q", "H"):
+            # Codex-assisted auto-spec extension: unresolved failed requests stay blank.
+            if row["ecc_level"] not in ("L", "M", "Q", "H") and not (row["ecc_level"] == "" and row["success"] == "false"):
                 raise ValueError("Invalid ECC level.")
-            if not 1 <= int(row["version"]) <= 40:
+            if row["version"] == "":
+                if row["success"] == "true":
+                    raise ValueError("Successful generation requires a QR version.")
+            elif not 1 <= int(row["version"]) <= 40:
                 raise ValueError("Invalid QR version.")
             if row["mask"] == "":
                 if row["success"] == "true":
@@ -94,15 +98,15 @@ class HistoryStore:
                 raise ValueError("Options must be a JSON object.")
 
     def record(self, text: str, *, successful: bool, timestamp: str,
-               options: dict, error: str = "", version: int = 1,
-               ecc_level: str = "L", mask: int | None = 0) -> str:
+               options: dict, error: str = "", version: int | None = 1,
+               ecc_level: str | None = "L", mask: int | None = 0) -> str:
         request_id = str(uuid4())
         try:
             byte_count = str(len(text.encode("iso-8859-1")))
         except UnicodeEncodeError:
             byte_count = ""
         row = {"timestamp": timestamp, "id": request_id, "text": text,
-               "version": str(version), "ecc_level": ecc_level, "mask": "" if mask is None else str(mask),
+               "version": "" if version is None else str(version), "ecc_level": ecc_level or "", "mask": "" if mask is None else str(mask),
                "options": json.dumps(options, ensure_ascii=False, sort_keys=True),
                "success": "true" if successful else "false", "input_bytes": byte_count,
                "error": error}
@@ -129,6 +133,9 @@ def summarize(frame: pd.DataFrame) -> HistorySummary:
     """Count requests, using each timestamp's recorded local calendar date."""
     succeeded = int(frame["success"].eq("true").sum())
     ecc_counts = frame.groupby("ecc_level").size().reindex(["L", "M", "Q", "H"], fill_value=0)
+    unresolved = int(frame["ecc_level"].eq("").sum())
+    if unresolved:
+        ecc_counts.loc["Unresolved"] = unresolved
     if frame.empty:
         daily = pd.DataFrame(columns=["true", "false"], dtype=int)
     else:

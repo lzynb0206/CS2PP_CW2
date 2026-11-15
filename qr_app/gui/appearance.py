@@ -1,4 +1,7 @@
-"""Accessible appearance editor with draft settings and an optional current-code preview."""
+"""Accessible appearance editor with draft settings and a current-code preview.
+
+V1/V2 dimension wiring: Codex-assisted version/ECC extension.
+"""
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
@@ -21,13 +24,14 @@ def message(text="", name="muted"):
 
 
 class AppearanceDialog(QDialog):
-    def __init__(self, appearance: Appearance, large_text: bool, matrix=None, parent=None):
+    def __init__(self, appearance: Appearance, large_text: bool, matrix=None, parent=None, *, symbol_size=21):
         super().__init__(parent)
         self.setWindowTitle("外观与无障碍")
         self.setWindowModality(Qt.WindowModal)
         self.resize(920, 680)
         self.setMinimumSize(820, 580)
         self.matrix = matrix
+        self.symbol_size = matrix.shape[0] if matrix is not None else symbol_size
         self._loading = False
         root = QVBoxLayout(self)
         root.setContentsMargins(22, 18, 22, 18)
@@ -165,12 +169,13 @@ class AppearanceDialog(QDialog):
             style = self.selected_style()
             style.validate()
             warnings = style.warnings()
-            self.metrics.setText(f"导出 {style.pixels} × {style.pixels} px · 对比度 {style.contrast:.2f}:1\n留白 {style.quiet_zone} 模块 · 方形模块")
+            pixels = style.pixels_for(self.symbol_size)
+            self.metrics.setText(f"导出 {pixels} × {pixels} px · 对比度 {style.contrast:.2f}:1\n留白 {style.quiet_zone} 模块 · 方形模块")
             self.feedback.setText("提示：" + "\n".join(warnings) if warnings else "通过本程序的外观检查。请保留完整留白，避免缩印、模糊滤镜和低屏幕亮度。")
             self.apply_button.setEnabled(True)
             self.preview.empty_text = "先在工作台生成二维码\n再查看当前二维码的外观"
             if self.matrix is not None:
-                self.preview.set_png(png_bytes(self.matrix, appearance=style), style.modules)
+                self.preview.set_png(png_bytes(self.matrix, appearance=style), style.modules_for(self.symbol_size))
         except ValueError as exc:
             self.apply_button.setEnabled(False)
             self.metrics.setText("当前设置无法应用")
@@ -196,5 +201,5 @@ class LargePreviewDialog(QDialog):
         layout.addWidget(message("拖动窗口边缘可继续放大；低亮度下建议提高屏幕亮度。"))
         self.preview = QRPreview()
         self.preview.setMinimumSize(400, 400)
-        self.preview.set_png(outcome.png, outcome.appearance.modules)
+        self.preview.set_png(outcome.png, outcome.modules)
         layout.addWidget(self.preview, 1)

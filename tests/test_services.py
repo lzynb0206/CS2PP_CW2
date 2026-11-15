@@ -52,7 +52,7 @@ class ServiceTests(unittest.TestCase):
     def test_manual_zero_demo_images_match_v1_and_logs_include_scores(self):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
-            self.assertEqual(main(["--demo", "--mask", "0", "--demo-dir", directory, "--history-file", str(Path(directory) / "history.csv")]), 0)
+            self.assertEqual(main(["--demo", "--qr-version", "1", "--ecc", "L", "--mask", "0", "--demo-dir", directory, "--history-file", str(Path(directory) / "history.csv")]), 0)
             for source in (root / "demos").glob("*.png"):
                 self.assertEqual((Path(directory) / source.name).read_bytes(), source.read_bytes())
             for index in range(1, 6):

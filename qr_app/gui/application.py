@@ -1,4 +1,7 @@
-"""Create the Qt application, theme and main window."""
+"""Create the Qt application, theme and main window.
+
+Version/ECC startup arguments: Codex-assisted extension.
+"""
 
 from pathlib import Path
 import re
@@ -40,12 +43,12 @@ def apply_theme(app: QApplication, large_text: bool = False) -> None:
     app.setStyleSheet(stylesheet)
 
 
-def run_desktop(history_store=None, mask=None) -> int:
+def run_desktop(history_store=None, mask=None, version=None, ecc_level=None) -> int:
     app = QApplication([sys.argv[0]])
     app.setApplicationName("QR Workbench")
     app.setApplicationVersion(__version__)
     app.setOrganizationName("CS2PP")
     apply_theme(app)
-    window = MainWindow(history_store, mask)
+    window = MainWindow(history_store, mask, version, ecc_level)
     window.show()
     return app.exec()

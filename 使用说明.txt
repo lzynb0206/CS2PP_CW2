@@ -1,4 +1,4 @@
-二维码桌面工作台 1.5
+二维码桌面工作台 1.6
 
 Mac：双击“启动二维码.command”。
 Windows：配置好 Python 3.13.9 虚拟环境后双击“启动二维码.bat”。
@@ -13,7 +13,9 @@ PyCharm：选择项目 .venv 解释器，运行 main.py。
 生成失败时会给出原因，错误日志仍可导出。
 修改输入会立即清除旧二维码，避免保存与当前输入不一致的结果。
 
-支持 1–17 字节 ISO-8859-1，固定 Version 1 / ECC L；掩码默认自动，也可手动选择 0–7。
+支持 ISO-8859-1 的 Byte 模式，Version 1/2 与 L/M/Q/H；最高 32 字节，取决于组合。
+版本默认选最小可用尺寸，纠错默认按作业要求选最低等级 L；也可手动固定版本/等级。
+容量随选择实时显示，容量不足时报错；改变设置会清除旧结果。掩码默认自动，也可手动选择 0–7。
 中文、希腊字母和超长输入会明确报错。空格、换行、不换行空格按原内容处理。
 生成过程不连接网络。每次生成（成功或失败）自动保存输入原文及结果到
 data/generation_history.csv，关闭再打开仍保留。
@@ -46,7 +48,7 @@ data/generation_history.csv，关闭再打开仍保留。
 
 图片反向解码：
 点击左侧“图片解码…” → “导入图片…”，选择 PNG/JPEG/BMP。
-支持 Version 1 / ECC L / Byte 模式 / ISO-8859-1 和所有八种掩码。
+支持 Version 1/2 / ECC L/M/Q/H / Byte 模式 / ISO-8859-1 和所有八种掩码。
 要求单个正视、清晰方形模块二维码；支持 90° 整倍数旋转，不支持透视或镜像。
 成功后显示原文、规格、纠错数量；可复制原文、保存文本和导出解码日志。
 复制/保存保留原始字符，文本导出为 UTF-8。失败时清空旧原文并显示原因。
@@ -54,3 +56,14 @@ data/generation_history.csv，关闭再打开仍保留。
 命令行：python main.py --decode image.png --decoded-output decoded.txt --log decode_log.txt
 文件最多 32 MiB，单边最多 4096 像素，总像素最多 1600 万。
 详细支持范围和流程见 docs/decoding.md。
+
+版本与纠错等级：
+V1（21×21）L/M/Q/H 容量：17/14/11/7 字节。
+V2（25×25）L/M/Q/H 容量：32/26/20/14 字节。
+自动模式下 18–32 字节使用 V2-L；超出 32 字节须缩短输入。
+手动指定 V1 或某个 ECC 不会被自动改掉，容量不够时给出原因。
+CLI：python main.py --text known --qr-version 2 --ecc H --mask auto
+--qr-version 是二维码规格；--version 显示软件版本。
+自动选定之前失败的历史，未确定的版本/ECC 留空，图表以 Unresolved 显示。
+默认五样例现在为四成功/一失败；要复现基础阶段，使用 --demo --qr-version 1 --ecc L --mask 0。
+详细参数、纠错与验证见 docs/version_ecc.md。

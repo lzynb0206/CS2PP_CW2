@@ -71,7 +71,7 @@ class DesktopTests(unittest.TestCase):
         self.assertIn(repr(text), self.window.controller.outcome.log.text())
 
     def test_invalid_input_retains_log_and_recovers(self):
-        for text in ("", DEMO_TEXTS[3], DEMO_TEXTS[4]):
+        for text in ("", DEMO_TEXTS[3], "a" * 33):
             with self.subTest(text=text):
                 self.generate(text)
                 self.assertFalse(self.window.preview.has_image)
@@ -142,7 +142,7 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("成功  1", dialog.summary_label.text())
         self.assertIn("失败  1", dialog.summary_label.text())
         bars, trend = dialog.figure.axes
-        self.assertEqual([bar.get_height() for bar in bars.patches], [2, 0, 0, 0])
+        self.assertEqual([bar.get_height() for bar in bars.patches], [1, 0, 0, 0, 1])
         self.assertEqual(list(trend.lines[0].get_ydata()), [1])
         self.assertEqual(list(trend.lines[1].get_ydata()), [1])
         self.generate("next")

@@ -27,8 +27,14 @@ class Appearance:
 
     @property
     def modules(self) -> int:
-        # Optional frame: one blank module + one border module outside each quiet zone.
-        return 21 + 2 * self.quiet_zone + (4 if self.frame else 0)
+        return self.modules_for(21)
+
+    def modules_for(self, symbol_size: int) -> int:
+        """Codex-assisted V2 extension: margin/frame dimensions follow the matrix."""
+        return symbol_size + 2 * self.quiet_zone + (4 if self.frame else 0)
+
+    def pixels_for(self, symbol_size: int) -> int:
+        return self.modules_for(symbol_size) * self.scale
 
     @property
     def pixels(self) -> int:

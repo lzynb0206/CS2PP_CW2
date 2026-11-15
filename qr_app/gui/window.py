@@ -34,7 +34,8 @@ def panel() -> tuple[QFrame, QVBoxLayout]:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, history_store: HistoryStore | None = None, mask: int | None = None):
+    def __init__(self, history_store: HistoryStore | None = None, mask: int | None = None,
+                 version: int | None = None, ecc_level: str | None = None):
         super().__init__()
         self.setWindowTitle(f"QR 工作台 · {__version__}")
         self.resize(1220, 900)
@@ -59,9 +60,9 @@ class MainWindow(QMainWindow):
         header.addSpacing(12)
         header.addWidget(label("本地运行", "online"))
         header.addSpacing(16)
-        version = label(f"v{__version__}", "version")
-        version.setFixedHeight(30)
-        header.addWidget(version)
+        version_badge = label(f"v{__version__}", "version")
+        version_badge.setFixedHeight(30)
+        header.addWidget(version_badge)
         root.addLayout(header)
 
         body = QHBoxLayout()
@@ -81,6 +82,29 @@ class MainWindow(QMainWindow):
         self.capacity = label("0 / 17 字节", "muted")
         inputs.addWidget(self.capacity)
         inputs.addWidget(label("使用 ISO-8859-1 字符集，不支持中文和希腊字母。输入中的空格会被保留。", "muted", True))
+        # Codex-assisted version/ECC controls; capacity follows the selected pair.
+        self.version_selector = QComboBox()
+        self.version_selector.setAccessibleName("二维码版本")
+        self.version_selector.addItem("自动（最小可用尺寸）", None)
+        self.version_selector.addItem("Version 1 · 21 × 21", 1)
+        self.version_selector.addItem("Version 2 · 25 × 25", 2)
+        self.version_selector.setCurrentIndex(self.version_selector.findData(version))
+        self.ecc_selector = QComboBox()
+        self.ecc_selector.setAccessibleName("二维码纠错等级")
+        self.ecc_selector.addItem("自动（最低可用等级）", None)
+        for level in "LMQH":
+            self.ecc_selector.addItem(level, level)
+        self.ecc_selector.setCurrentIndex(self.ecc_selector.findData(ecc_level))
+        for title, selector in (("版本", self.version_selector), ("纠错", self.ecc_selector)):
+            row = QHBoxLayout()
+            caption = label(title)
+            caption.setBuddy(selector)
+            row.addWidget(caption)
+            row.addWidget(selector, 1)
+            inputs.addLayout(row)
+        self.spec_notice = label("", "muted", True)
+        self.spec_notice.setToolTip("Byte 容量：\nV1：L 17 / M 14 / Q 11 / H 7 字节\nV2：L 32 / M 26 / Q 20 / H 14 字节")
+        inputs.addWidget(self.spec_notice)
         mask_row = QHBoxLayout()
         mask_label = label("掩码")
         self.mask_selector = QComboBox()
@@ -147,7 +171,7 @@ class MainWindow(QMainWindow):
         self.preview.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         preview_layout.addWidget(self.preview, 1)
         footer = QHBoxLayout()
-        self.specification = label("VERSION 1   /   ECC L   /   MASK 待生成", "spec")
+        self.specification = label("VERSION / ECC / MASK 待生成", "spec")
         footer.addWidget(self.specification)
         footer.addStretch()
         self.save_image_button = QPushButton("保存 PNG")
@@ -174,7 +198,7 @@ class MainWindow(QMainWindow):
         self.trace.setAccessibleName("编码日志")
         self.matrix_view = QPlainTextEdit()
         self.matrix_view.setReadOnly(True)
-        self.matrix_view.setPlaceholderText("生成后显示 21 × 21 数字矩阵；0 为白色，1 为黑色。")
+        self.matrix_view.setPlaceholderText("生成后显示 21 × 21 或 25 × 25 数字矩阵；0 为白色，1 为黑色。")
         self.matrix_view.setAccessibleName("二维码数字矩阵")
         font = QFontDatabase.systemFont(QFontDatabase.FixedFont)
         font.setPointSize(10)

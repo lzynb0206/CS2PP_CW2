@@ -1,5 +1,5 @@
 [导入图片 / Source]
-/private/tmp/cs2pp-image-decoder/evidence/decode-samples/three-errors.png
+/private/tmp/cs2pp-version-ecc/evidence/decode-samples/three-errors.png
 
 [图像二值化 / Threshold]
 348 × 348 pixels; threshold 127.50; dark = 1
@@ -39,6 +39,9 @@ Version 1; 21 × 21; rotation CCW 0°; finder bounds (np.float64(89.5), np.float
 [格式恢复 / BCH]
 ECC L; mask 3; 两份格式位差异数 (0, 0)
 
+[识别规格 / Specification]
+Version 1 | ECC L | 21 x 21 modules | capacity 17 bytes | 19 data + 7 ECC | blocks (19,), ECC per block 7 | remainder 0 bits
+
 [撤销掩码 / Unmasked data]
 1 1 1 1 1 1 1 0 1 1 1 1 0 0 1 1 1 1 1 1 1
 1 0 0 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 0 0 1
@@ -62,12 +65,18 @@ ECC L; mask 3; 两份格式位差异数 (0, 0)
 1 0 0 0 0 0 1 0 1 0 1 1 0 1 1 0 1 1 0 0 0
 1 1 1 1 1 1 1 0 1 0 0 0 0 0 0 1 1 0 1 1 1
 
+[余数位 / Remainder bits]
+
+
 [提取数据 / 26 codewords]
 1100000001010110101101101110011011110111011101101110000011101100100100011110110000010001111011000001000111101100000100011110110000010001111011000001000111101011100100000100100010100101001110111001101110010001
 hex: c0 56 b6 e6 f7 76 e0 ec 91 ec 11 ec 11 ec 11 ec 11 ec 11 eb 90 48 a5 3b 9b 91
 
 [Reed–Solomon 纠错]
-19 data + 7 ECC; repaired 3 codewords; positions (0-based): (0, 8, 25)
+19 data + 7 ECC; repaired 3 codewords; positions (0-based stream): (0, 8, 25)
+
+[解交织与分块 / Blocks]
+((0, (0, 8, 25)),)
 
 [恢复后的数据码字 / Corrected data]
 40 56 b6 e6 f7 76 e0 ec 11 ec 11 ec 11 ec 11 ec 11 ec 11

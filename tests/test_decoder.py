@@ -111,9 +111,12 @@ class DecoderTests(unittest.TestCase):
         with self.assertRaisesRegex(QRDecodeError, "互相矛盾"):
             decode_matrix(broken)
 
-    def test_independent_unsupported_version_ecc_and_modes(self):
-        for name, message in (("version_2", "Version 2"), ("ecc_M", "ECC M"),
-                              ("ecc_Q", "ECC Q"), ("ecc_H", "ECC H"),
+    def test_independent_supported_specs_and_unsupported_modes(self):
+        for name in ("version_2", "ecc_M", "ecc_Q", "ecc_H"):
+            result = decode_pixels(raster(grid(EXTRA[name])))
+            self.assertEqual(result.text, "known")
+            self.assertEqual((result.version, result.ecc_level), (EXTRA[name]["version"], EXTRA[name]["ecc"]))
+        for name, message in (("version_3", "Version 3"),
                               ("numeric", "模式 0001"), ("alphanumeric", "模式 0010"), ("eci", "模式 0111")):
             with self.subTest(name=name), self.assertRaisesRegex(QRDecodeError, message):
                 decode_pixels(raster(grid(EXTRA[name])))
