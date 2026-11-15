@@ -9,6 +9,22 @@ from qr_app.services.generation import generate
 from qr_app.services.history import HistoryStore
 
 
+def run_decode(path: Path, output: Path | None = None, log_path: Path | None = None) -> int:
+    """Codex-assisted import flow; output files contain exact text without a suffix."""
+    from qr_app.services.decoding import decode_file
+    from qr_app.services.files import write_bytes
+    outcome = decode_file(path)
+    if log_path is not None:
+        write_bytes(log_path, outcome.log.text().encode("utf-8"))
+    if not outcome.successful:
+        print(f"解码失败: {outcome.error}", file=sys.stderr)
+        return 2
+    if output is not None:
+        write_bytes(output, outcome.result.text.encode("utf-8"))
+    print(outcome.result.text, end="")
+    return 0
+
+
 def run_cli(text: str | None, output: Path, log_path: Path | None, history: HistoryStore,
             mask: int | None = None) -> int:
     if text is None:

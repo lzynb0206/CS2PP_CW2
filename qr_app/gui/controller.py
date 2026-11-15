@@ -25,6 +25,8 @@ class WorkbenchController(QObject):
         self.large_text = False
         self.appearance_dialog = None
         self.large_preview_dialog = None
+        self.decode_dialog = None
+        window.decode_button.clicked.connect(self.show_decoder)
         window.generate_button.clicked.connect(self.generate)
         window.clear_button.clicked.connect(self.clear)
         window.load_sample_button.clicked.connect(self.load_sample)
@@ -36,6 +38,16 @@ class WorkbenchController(QObject):
         window.appearance_button.clicked.connect(self.show_appearance)
         window.large_preview_button.clicked.connect(self.show_large_preview)
         window.mask_selector.currentIndexChanged.connect(self.mask_changed)
+
+    @Slot()
+    def show_decoder(self):
+        # Codex-assisted extension; imports do not modify generation state/history.
+        from qr_app.gui.decoding import DecodeDialog
+        if self.decode_dialog is None:
+            self.decode_dialog = DecodeDialog(self.window)
+        self.decode_dialog.show()
+        self.decode_dialog.raise_()
+        self.decode_dialog.activateWindow()
 
     def reset_result(self):
         if self.large_preview_dialog is not None:

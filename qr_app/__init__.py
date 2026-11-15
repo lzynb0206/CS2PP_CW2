@@ -1,3 +1,3 @@
 """QR Workbench: a local desktop application and command-line encoder."""
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"

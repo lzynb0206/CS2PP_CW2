@@ -1,4 +1,4 @@
-二维码桌面工作台 1.4
+二维码桌面工作台 1.5
 
 Mac：双击“启动二维码.command”。
 Windows：配置好 Python 3.13.9 虚拟环境后双击“启动二维码.bat”。
@@ -43,3 +43,14 @@ data/generation_history.csv，关闭再打开仍保留。
 更换掩码会清除旧结果，需重新生成；最终掩码和评分写入日志及使用历史。
 命令行：python main.py --text known --mask auto（或 --mask 0 至 7）。
 新演示输出默认为 output/demos，demos 保留 1.0 原始参考。
+
+图片反向解码：
+点击左侧“图片解码…” → “导入图片…”，选择 PNG/JPEG/BMP。
+支持 Version 1 / ECC L / Byte 模式 / ISO-8859-1 和所有八种掩码。
+要求单个正视、清晰方形模块二维码；支持 90° 整倍数旋转，不支持透视或镜像。
+成功后显示原文、规格、纠错数量；可复制原文、保存文本和导出解码日志。
+复制/保存保留原始字符，文本导出为 UTF-8。失败时清空旧原文并显示原因。
+解码不增加生成历史、不修改当前生成输入，也不会自动打开解码出的链接。
+命令行：python main.py --decode image.png --decoded-output decoded.txt --log decode_log.txt
+文件最多 32 MiB，单边最多 4096 像素，总像素最多 1600 万。
+详细支持范围和流程见 docs/decoding.md。

@@ -1,4 +1,4 @@
-# QR 工作台 · 版本 1.4
+# QR 工作台 · 版本 1.5
 
 CS2PP Python Application Group Project 的 PySide6 桌面基础版。
 运行程序直接打开窗口；命令行与桌面共用 Version 1-L 编码核心。
@@ -36,7 +36,8 @@ PySide6 是按用户要求新增的桌面库，课程是否允许仍需确认。
 4. 输入或掩码改变时清除旧结果；无效输入保留错误日志，并禁用图片保存。
 5. 点击右上角「历史与统计」，查看持久保存的生成记录、纠错等级次数和每日成功／失败趋势。
 6. 「外观与无障碍」调整二维码配色、尺寸、留白、外边框和界面字号；生成后可「放大预览」。
-7. 「Information」解释输入处理、数据表示、隐私与二维码风险。
+7. 左侧「图片解码…」→「导入图片…」，恢复本项目规格的二维码原文，可复制、保存或查看解码日志。
+8. 「Information」解释输入处理、数据表示、隐私与二维码风险。
 
 支持 1–17 字节 ISO-8859-1 文字，保留空格与换行。规格固定为 Version 1、
 ECC L、Byte Mode；掩码默认自动选择，也可手动选 0–7。无网络请求；每次生成会自动保存使用历史。
@@ -50,6 +51,7 @@ python main.py --cli
 python main.py --text known --output output/known.png --log output/known.txt
 python main.py --text known --mask 3
 python main.py --demo --mask auto
+python main.py --decode image.png --decoded-output decoded.txt --log decode_log.txt
 python -m unittest discover -s tests -v
 ```
 
@@ -146,6 +148,19 @@ N3 的矩阵外浅色只影响该规则；N1/N2/N4 不把输出留白计入面�
 `known` 的默认结果为掩码 7、1085 分；`--mask 0` 仍可复现 PDF 示例矩阵及原始 PNG。
 最低罚分是图案优化指标，不是对任意扫码设备的成功保证。
 
+## 图片反向解码
+
+新增「图片解码」窗口和 `--decode` 命令行入口，自行完成定位、模块采样、格式恢复、
+撤销掩码、提取码字、Reed–Solomon 纠错与原文恢复。没有新增依赖或使用 QR 识别库。
+
+支持 PNG/JPEG/BMP 中单个正视的 **Version 1 / ECC L / Byte / ISO-8859-1** 二维码，
+覆盖全部八种掩码和四个直角方向。不支持透视、镜像、其他版本/ECC 或 ECI 等编码模式。
+成功显示原文、规格、纠错数量与日志；失败清除旧结果，说明原因。复制/导出保留原始字符，
+导出为 UTF-8；解码不会计入生成历史，也不修改生成界面输入。
+
+详情见 [解码流程、使用与边界](docs/decoding.md)、[实际窗口](evidence/decode-success.png)、
+[三码字纠错示例](evidence/decode-corrected.png)。
+
 ## 目录与职责
 
 ```text
@@ -156,10 +171,13 @@ qr_app/
   core/
     encoder.py                编码、纠错、候选矩阵、格式位与日志
     masking.py                八种掩码、四项罚分和最低分选择
+    detection.py              NumPy 定位图案、网格检测与模块采样
+    decoder.py                格式恢复、反掩码、码字纠错与 Byte 解码
     appearance.py             外观参数、预设、亮度对比和校验
     render.py                 matplotlib 生成方形模块、留白与可选外边框 PNG
   services/
     generation.py             组织生成结果、图片、错误和日志
+    decoding.py               Qt 图片读取适配、解码结果与错误日志
     files.py                  原子保存图片/日志
     history.py                pandas CSV 读写、校验、写入锁和统计汇总
   gui/
@@ -170,6 +188,7 @@ qr_app/
     dialogs.py                Information 与系统保存对话框
     history.py                历史表格、详情与 matplotlib 统计图
     masks.py                  掩码评分表与完整展开窗口
+    decoding.py               图片导入、解码原文、复制和导出窗口
     appearance.py             外观编辑、风险提示和放大预览
     resources/theme.qss       黑白灰桌面主题
 ```
@@ -188,12 +207,13 @@ flowchart LR
     History --> Analytics[Qt history table and matplotlib charts]
 ```
 
-`core` 和 `services` 不导入 Qt；界面不实现二维码算法。后续个人扩展可接入
-服务层，避免将业务逻辑塞入窗口。已完成生成历史与使用统计、外观与无障碍定制、八种掩码与最佳选择三项扩展。
+`core` 和生成服务不导入 Qt；`services/decoding.py` 使用 QtGui 读取图片像素，
+界面不实现二维码算法。已完成生成历史与使用统计、外观与无障碍定制、
+八种掩码与最佳选择、图片反向解码四项扩展。剩余两个方向是版本/ECC 扩展和可视化分步讲解。
 
 ## 验证与范围
 
-[验证记录](docs/verification.md) 和 [48 项测试结果](evidence/mask-tests.txt)
+[验证记录](docs/verification.md) 和 [68 项测试结果](evidence/decode-tests.txt)
 覆盖核心矩阵、GUI 交互、错误恢复、文件保存与 CLI。
 当前截图见 [桌面工作台](evidence/desktop-success.png)。
 历史网页版本的证据归档在 [evidence/v1](evidence/v1)，不作为当前 GUI 证据。

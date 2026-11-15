@@ -49,7 +49,7 @@ class MainWindow(QMainWindow):
         title = QVBoxLayout()
         title.setSpacing(4)
         title.addWidget(label("QR 工作台", "appTitle"))
-        title.addWidget(label("CS2PP · 二维码生成工具", "muted"))
+        title.addWidget(label("CS2PP · 二维码生成与解码", "muted"))
         header.addLayout(title)
         header.addStretch()
         self.appearance_button = QPushButton("外观与无障碍")
@@ -100,6 +100,9 @@ class MainWindow(QMainWindow):
         self.clear_button = QPushButton("清除输入与结果")
         self.clear_button.setObjectName("quiet")
         inputs.addWidget(self.clear_button)
+        # Codex-assisted reverse-decoding extension: independent import workspace.
+        self.decode_button = QPushButton("图片解码…")
+        inputs.addWidget(self.decode_button)
         inputs.addSpacing(8)
         inputs.addWidget(label("作业样例", "sectionTitle"))
         self.samples = QComboBox()
@@ -195,6 +198,10 @@ class MainWindow(QMainWindow):
 
     def _create_actions(self):
         file_menu = self.menuBar().addMenu("文件")
+        self.decode_action = QAction("导入二维码图片…", self)
+        self.decode_action.setShortcut(QKeySequence.Open)
+        self.decode_action.triggered.connect(self.decode_button.click)
+        file_menu.addAction(self.decode_action)
         self.generate_action = QAction("生成二维码", self)
         self.generate_action.setShortcut(QKeySequence("Ctrl+Return"))
         self.generate_action.triggered.connect(self.generate_button.click)

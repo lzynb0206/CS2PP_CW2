@@ -14,15 +14,23 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--cli", action="store_true", help="Read text interactively at the command line")
     mode.add_argument("--text", help="Encode exact text using the CLI")
     mode.add_argument("--demo", action="store_true", help="Generate five coursework demonstration logs")
+    mode.add_argument("--decode", type=Path, help="Decode a V1-L byte-mode QR image (PNG/JPEG/BMP)")
+    parser.add_argument("--decoded-output", type=Path, help="Save decoded text verbatim as UTF-8 (with --decode)")
     parser.add_argument("--output", type=Path, default=Path("output/qr.png"))
-    parser.add_argument("--log", type=Path, help="Explicitly save the encoding trace, including input")
+    parser.add_argument("--log", type=Path, help="Explicitly save the encoding/decoding trace, including text")
     parser.add_argument("--demo-dir", type=Path, default=Path("output/demos"))
     parser.add_argument("--mask", choices=["auto", *map(str, range(8))], default="auto", help="Lowest-penalty mask by default, or a manual mask 0–7")
     parser.add_argument("--history-file", type=Path, help="CSV history path (default: project/data/generation_history.csv)")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
+    if args.decoded_output is not None and args.decode is None:
+        parser.error("--decoded-output requires --decode")
     mask = None if args.mask == "auto" else int(args.mask)
     try:
+        # Codex-assisted reverse-decoding entry point; no generation history entry.
+        if args.decode is not None:
+            from qr_app.cli import run_decode
+            return run_decode(args.decode, args.decoded_output, args.log)
         from qr_app.services.history import HistoryStore
         history = HistoryStore(args.history_file) if args.history_file else HistoryStore()
         if args.demo:
