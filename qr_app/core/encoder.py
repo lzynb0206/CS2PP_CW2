@@ -6,13 +6,12 @@ Only Reed-Solomon arithmetic is delegated to reedsolo, as required.
 """
 
 from dataclasses import dataclass, field
-
 import numpy as np
-from qr_app.core.masking import MaskScore, apply_mask, best_mask, mask_pattern, score_matrix
 
-# Codex-assisted version/ECC extension: one source of specification/block rules.
+from qr_app.core.masking import MaskScore, apply_mask, best_mask, mask_pattern, score_matrix
 from qr_app.core.specification import QRInputError, QRSpecification, specification, select_specification, candidates as specification_candidates
 from qr_app.core.codewords import encode_blocks
+from qr_app.i18n import message as tr, exception_text, join_text, render
 
 DEMO_TEXTS = (
     "known",
@@ -30,10 +29,13 @@ class EncodingLog:
     entries: list[str] = field(default_factory=list)
 
     def add(self, label: str, value: object) -> None:
-        self.entries.append(f"[{label}]\n{value}")
+        self.entries.append(tr("[{label}]\n{value}", label=label, value=value))
 
-    def text(self) -> str:
-        return "\n\n".join(self.entries) + "\n"
+    def message(self):
+        return join_text("\n\n", self.entries) + "\n"
+
+    def text(self, language="zh") -> str:
+        return render(self.message(), language)
 
 
 @dataclass
@@ -240,5 +242,5 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
         log.add("Result", "SUCCESS")
         return QRResult(matrix, bytes(data), ecc, log, selected, best, tuple(scores), spec, complete)
     except QRInputError as exc:
-        log.add("Result", f"ERROR: {exc}")
+        log.add("Result", tr("ERROR: {error}", error=exception_text(exc)))
         raise

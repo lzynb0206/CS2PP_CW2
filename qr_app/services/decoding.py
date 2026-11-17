@@ -6,7 +6,6 @@ loading, including headless CLI use. Detection and decoding remain pure NumPy.
 
 from dataclasses import dataclass
 from pathlib import Path
-
 import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QImageReader
@@ -14,6 +13,7 @@ from PySide6.QtGui import QImage, QImageReader
 from qr_app.core.decoder import DecodeResult, QRDecodeError
 from qr_app.core.detection import MAX_PIXELS, MAX_SIDE, decode_pixels
 from qr_app.core.encoder import EncodingLog
+from qr_app.i18n import message as tr, exception_text
 
 MAX_FILE_BYTES = 32 * 1024 * 1024
 
@@ -34,19 +34,19 @@ def load_pixels(path: Path):
     """Bound allocations before reading; composite transparency onto white."""
     path = Path(path)
     if not path.is_file():
-        raise QRDecodeError("图片不存在或不是普通文件。")
+        raise QRDecodeError(tr('图片不存在或不是普通文件。'))
     if path.stat().st_size > MAX_FILE_BYTES:
-        raise QRDecodeError("图片文件超过 32 MiB，请缩小或裁剪后重试。")
+        raise QRDecodeError(tr('图片文件超过 32 MiB，请缩小或裁剪后重试。'))
     reader = QImageReader(str(path))
     reader.setDecideFormatFromContent(True)
     if bytes(reader.format()).lower() not in (b"png", b"jpeg", b"jpg", b"bmp"):
-        raise QRDecodeError("无法读取图片；支持 PNG、JPEG 和 BMP，请勿仅修改文件扩展名。")
+        raise QRDecodeError(tr('无法读取图片；支持 PNG、JPEG 和 BMP，请勿仅修改文件扩展名。'))
     size = reader.size()
     if not size.isValid() or min(size.width(), size.height()) < 21 or max(size.width(), size.height()) > MAX_SIDE or size.width() * size.height() > MAX_PIXELS:
-        raise QRDecodeError("图片尺寸不支持：至少 21 × 21，单边不超过 4096，总像素不超过 1600 万。")
+        raise QRDecodeError(tr('图片尺寸不支持：至少 21 × 21，单边不超过 4096，总像素不超过 1600 万。'))
     image = reader.read()
     if image.isNull():
-        raise QRDecodeError(f"图片文件损坏或无法读取：{reader.errorString()}")
+        raise QRDecodeError(tr('图片文件损坏或无法读取：{p0}', p0=reader.errorString()))
     rgba = image.convertToFormat(QImage.Format_RGBA8888)
     pixels = np.frombuffer(rgba.constBits(), dtype=np.uint8).reshape(rgba.height(), rgba.bytesPerLine())
     pixels = pixels[:, :rgba.width() * 4].reshape(rgba.height(), rgba.width(), 4)
@@ -62,11 +62,11 @@ def load_pixels(path: Path):
 def decode_file(path: Path) -> DecodeOutcome:
     """Keep partial diagnostics on failure; never add imports to generation history."""
     outcome = DecodeOutcome(EncodingLog())
-    outcome.log.add("导入图片 / Source", str(Path(path)))
+    outcome.log.add(tr('导入图片 / Source'), str(Path(path)))
     try:
         gray, outcome.thumbnail = load_pixels(path)
         outcome.result = decode_pixels(gray, outcome.log)
     except (QRDecodeError, OSError, ValueError) as exc:
-        outcome.error = str(exc)
-        outcome.log.add("Result", f"ERROR: {exc}")
+        outcome.error = exception_text(exc)
+        outcome.log.add("Result", tr("ERROR: {error}", error=exception_text(exc)))
     return outcome

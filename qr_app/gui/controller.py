@@ -1,7 +1,7 @@
 """Translate desktop actions into service calls; keep widgets free of QR algorithms."""
 
 from PySide6.QtCore import QObject, Slot
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import Qt
 
 from qr_app.core.encoder import matrix_text
@@ -12,6 +12,8 @@ from qr_app.gui.appearance import AppearanceDialog, LargePreviewDialog
 from qr_app.core.appearance import Appearance, PRESETS
 from qr_app.services.files import export_image, export_log
 from qr_app.services.generation import generate
+from qr_app.gui.localization import QMessageBox, language
+from qr_app.i18n import join_text, message as tr
 
 
 class WorkbenchController(QObject):
@@ -60,29 +62,29 @@ class WorkbenchController(QObject):
         spec = self.display_specification()
         try:
             count = len(self.window.input_text().encode("iso-8859-1"))
-            self.window.capacity.setText(f"{count} / {spec.capacity} 字节" + (" · 超出容量" if count > spec.capacity else ""))
+            self.window.capacity.setText(tr('{p0} / {p1} 字节', p0=count, p1=spec.capacity) + (tr(' · 超出容量') if count > spec.capacity else ""))
         except UnicodeEncodeError:
             count = 0
-            self.window.capacity.setText("包含 ISO-8859-1 不支持的字符")
-        notice = f"当前：V{spec.version} / {spec.ecc_level} · {spec.size} × {spec.size}。"
+            self.window.capacity.setText(tr('包含 ISO-8859-1 不支持的字符'))
+        notice = tr('当前：V{p0} / {p1} · {p2} × {p3}。', p0=spec.version, p1=spec.ecc_level, p2=spec.size, p3=spec.size)
         if count > spec.capacity:
-            notice += "容量不足，请缩短输入或调整版本/纠错等级。"
+            notice += tr('容量不足，请缩短输入或调整版本/纠错等级。')
         elif self.window.version_selector.currentData() is None and spec.version == 2:
-            notice += "输入超出 V1 的所选等级容量，自动使用 V2。"
+            notice += tr('输入超出 V1 的所选等级容量，自动使用 V2。')
         if self.window.ecc_selector.currentData() is None:
-            notice += "自动纠错按作业要求采用最低等级 L。"
+            notice += tr('自动纠错按作业要求采用最低等级 L。')
         elif spec.ecc_level != "L":
-            notice += "较高纠错等级会减少可存文字容量。"
+            notice += tr('较高纠错等级会减少可存文字容量。')
         self.window.spec_notice.setText(notice)
-        preset = next((item.name for item in PRESETS.values() if item.appearance == self.appearance), "自定义")
+        preset = next((item.name for item in PRESETS.values() if item.appearance == self.appearance), tr('自定义'))
         pixels = self.appearance.pixels_for(spec.size)
-        self.window.appearance_summary.setText(f"{preset} · 导出 {pixels} × {pixels} px · 留白 {self.appearance.quiet_zone} 模块 · 对比度 {self.appearance.contrast:.2f}:1")
+        self.window.appearance_summary.setText(tr('{p0} · 导出 {p1} × {p2} px · 留白 {p3} 模块 · 对比度 {p4:.2f}:1', p0=preset, p1=pixels, p2=pixels, p3=self.appearance.quiet_zone, p4=self.appearance.contrast))
 
     @Slot()
     def spec_changed(self):
         self.reset_result()
         self.update_capacity()
-        self.window.set_status("版本或纠错等级已修改 · 请重新生成二维码。")
+        self.window.set_status(tr('版本或纠错等级已修改 · 请重新生成二维码。'))
 
     @Slot()
     def show_decoder(self):
@@ -102,23 +104,23 @@ class WorkbenchController(QObject):
         self.window.trace.clear()
         self.window.matrix_view.clear()
         self.window.mask_scores.clear()
-        self.window.specification.setText("VERSION / ECC / MASK 待生成")
+        self.window.specification.setText(tr('VERSION / ECC / MASK 待生成'))
         self.window.save_image_button.setEnabled(False)
         self.window.save_log_button.setEnabled(False)
         self.window.save_action.setEnabled(False)
         self.window.large_preview_button.setEnabled(False)
-        self.window.result_badge.setText("等待生成")
+        self.window.result_badge.setText(tr('等待生成'))
 
     @Slot()
     def input_changed(self):
         self.reset_result()
         self.update_capacity()
-        self.window.set_status("输入已修改 · 请生成新的二维码。")
+        self.window.set_status(tr('输入已修改 · 请生成新的二维码。'))
 
     @Slot()
     def mask_changed(self):
         self.reset_result()
-        self.window.set_status("掩码设置已修改 · 请重新生成二维码。")
+        self.window.set_status(tr('掩码设置已修改 · 请重新生成二维码。'))
 
     @Slot()
     def generate(self):
@@ -129,15 +131,15 @@ class WorkbenchController(QObject):
                                     mask=self.window.mask_selector.currentData(),
                                     version=self.window.version_selector.currentData(),
                                     ecc_level=self.window.ecc_selector.currentData())
-            self.window.trace.setPlainText(self.outcome.log.text())
+            self.window.trace.setPlainText(self.outcome.log.message())
             self.window.save_log_button.setEnabled(True)
             if self.outcome.qr is not None:
                 qr = self.outcome.qr
                 self.window.mask_scores.set_result(qr, self.window.mask_selector.currentData() is None)
                 self.window.specification.setText(f"VERSION {qr.version}   /   ECC {qr.ecc_level}   /   MASK {qr.mask}")
             if not self.outcome.successful:
-                self.window.result_badge.setText("生成失败")
-                self.window.set_status(f"生成失败 · {self.outcome.error}", error=True)
+                self.window.result_badge.setText(tr('生成失败'))
+                self.window.set_status(tr('生成失败 · {p0}', p0=self.outcome.error), error=True)
                 self.update_history()
                 return
             self.window.preview.set_png(self.outcome.png, self.outcome.modules)
@@ -145,19 +147,19 @@ class WorkbenchController(QObject):
             self.window.save_image_button.setEnabled(True)
             self.window.save_action.setEnabled(True)
             self.window.large_preview_button.setEnabled(True)
-            self.window.result_badge.setText("生成成功")
-            self.window.set_status(f"生成成功 · V{qr.version}/{qr.ecc_level}，容量 {qr.specification.capacity} 字节；掩码 {qr.mask}，总罚分 {qr.mask_scores[qr.mask].total}。")
+            self.window.result_badge.setText(tr('生成成功'))
+            self.window.set_status(tr('生成成功 · V{p0}/{p1}，容量 {p2} 字节；掩码 {p3}，总罚分 {p4}。', p0=qr.version, p1=qr.ecc_level, p2=qr.specification.capacity, p3=qr.mask, p4=qr.mask_scores[qr.mask].total))
             if self.appearance.warnings():
-                self.window.set_status("生成成功 · " + " ".join(self.appearance.warnings()))
+                self.window.set_status(tr('生成成功 · ') + join_text(" ", self.appearance.warnings()))
             self.update_history()
         except (OSError, ValueError, RuntimeError) as exc:
             self.reset_result()
-            self.window.result_badge.setText("生成失败")
-            self.window.set_status(f"无法生成二维码 · {exc}", error=True)
+            self.window.result_badge.setText(tr('生成失败'))
+            self.window.set_status(tr('无法生成二维码 · {p0}', p0=exc), error=True)
 
     def update_history(self):
         if self.outcome.history_error:
-            self.window.set_status(self.window.status.text() + "\n历史未保存 · " + self.outcome.history_error, error=True)
+            self.window.set_status(self.window.status_message + tr('\n历史未保存 · ') + self.outcome.history_error, error=True)
         if self.history_dialog is not None and self.history_dialog.isVisible():
             self.history_dialog.refresh()
 
@@ -193,7 +195,7 @@ class WorkbenchController(QObject):
         self.update_capacity()
         if changed:
             self.reset_result()
-        self.window.set_status("外观设置已应用 · 请重新生成二维码。" if changed else "界面设置已应用。")
+        self.window.set_status(tr('外观设置已应用 · 请重新生成二维码。') if changed else tr('界面设置已应用。'))
 
     @Slot()
     def show_large_preview(self):
@@ -220,7 +222,7 @@ class WorkbenchController(QObject):
         self.window.text_input.clear()
         self.reset_result()
         self.update_capacity()
-        self.window.set_status("已清除输入与结果。")
+        self.window.set_status(tr('已清除输入与结果。'))
         self.window.text_input.setFocus()
 
     @Slot()
@@ -246,12 +248,12 @@ class WorkbenchController(QObject):
             if image:
                 export_image(self.outcome, path)
             else:
-                export_log(self.outcome, path)
+                export_log(self.outcome, path, language=language.code)
         except (OSError, ValueError) as exc:
-            self.window.set_status(f"保存失败 · {exc}", error=True)
-            QMessageBox.warning(self.window, "保存失败", f"无法保存文件，请检查路径和写入权限。\n{exc}")
+            self.window.set_status(tr('保存失败 · {p0}', p0=exc), error=True)
+            QMessageBox.warning(self.window, tr('保存失败'), tr('无法保存文件，请检查路径和写入权限。\n{p0}', p0=exc))
             return
-        self.window.set_status(f"已保存 · {path}")
+        self.window.set_status(tr('已保存 · {p0}', p0=path))
 
     @Slot()
     def show_information(self):

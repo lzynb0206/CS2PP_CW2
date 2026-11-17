@@ -1,10 +1,12 @@
 """Native export dialogs and user-facing information; no browser components."""
 
 from pathlib import Path
+from PySide6.QtWidgets import QDialogButtonBox, QVBoxLayout
 
-from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFileDialog, QTextBrowser, QVBoxLayout
+from qr_app.gui.localization import QDialog, QFileDialog, QTextBrowser
+from qr_app.i18n import message as tr
 
-INFORMATION = """使用方法
+INFORMATION = tr("""使用方法
 在左侧输入文字，点击「生成二维码」，随后可保存 PNG 图片或编码日志。
 也可从下拉列表载入作业指定样例。修改输入后，旧结果会清空，避免误存。
 
@@ -60,13 +62,13 @@ Reed–Solomon 纠错用于恢复扫码时的部分损坏，不是数据加密�
 命令行：python main.py --cli --qr-version auto --ecc auto --mask auto
 手动规格：python main.py --text known --qr-version 2 --ecc H
 图片解码：python main.py --decode qr.png --decoded-output decoded.txt --log decode_log.txt
-"""
+""")
 
 
 class InformationDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Information · 使用与数据说明")
+        self.setWindowTitle(tr('Information · 使用与数据说明'))
         self.resize(680, 570)
         layout = QVBoxLayout(self)
         self.text = QTextBrowser()
@@ -80,10 +82,10 @@ class InformationDialog(QDialog):
 
 def choose_export_path(parent, image: bool) -> Path | None:
     """Qt supplies suffix handling and an overwrite confirmation before accepting."""
-    dialog = QFileDialog(parent, "保存二维码图片" if image else "保存编码日志")
+    dialog = QFileDialog(parent, tr('保存二维码图片') if image else tr('保存编码日志'))
     dialog.setAcceptMode(QFileDialog.AcceptSave)
     dialog.setFileMode(QFileDialog.AnyFile)
-    dialog.setNameFilter("PNG 图片 (*.png)" if image else "文本日志 (*.txt)")
+    dialog.setNameFilter(tr('PNG 图片 (*.png)') if image else tr('文本日志 (*.txt)'))
     dialog.setDefaultSuffix("png" if image else "txt")
     dialog.selectFile("qr.png" if image else "qr_log.txt")
     if dialog.exec() != QDialog.Accepted:

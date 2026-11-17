@@ -1,0 +1,123 @@
+test_all_presets_and_frames_preserve_every_module_and_quiet_zone (test_appearance.AppearanceTests.test_all_presets_and_frames_preserve_every_module_and_quiet_zone) ... ok
+test_contrast_and_invalid_settings (test_appearance.AppearanceTests.test_contrast_and_invalid_settings) ... ok
+test_successful_history_contains_actual_render_settings (test_appearance.AppearanceTests.test_successful_history_contains_actual_render_settings) ... ok
+test_unsafe_render_is_rejected_and_recorded_as_failure (test_appearance.AppearanceTests.test_unsafe_render_is_rejected_and_recorded_as_failure) ... ok
+test_warnings_explain_supported_risky_choices (test_appearance.AppearanceTests.test_warnings_explain_supported_risky_choices) ... ok
+test_apply_invalidates_old_result_and_exports_selected_style (test_appearance_desktop.AppearanceDesktopTests.test_apply_invalidates_old_result_and_exports_selected_style) ... qt.qpa.fonts: Populating font family aliases took 21 ms. Replace uses of missing font family "Monospace" with one that exists to avoid this cost.
+ok
+test_cancel_preserves_result_and_color_picker_cancel (test_appearance_desktop.AppearanceDesktopTests.test_cancel_preserves_result_and_color_picker_cancel) ... ok
+test_enlarged_preview_closes_when_input_changes (test_appearance_desktop.AppearanceDesktopTests.test_enlarged_preview_closes_when_input_changes) ... This plugin does not support propagateSizeHints()
+ok
+test_large_text_and_keyboard_focus (test_appearance_desktop.AppearanceDesktopTests.test_large_text_and_keyboard_focus) ... ok
+test_low_contrast_and_inversion_block_apply_and_reset_recovers (test_appearance_desktop.AppearanceDesktopTests.test_low_contrast_and_inversion_block_apply_and_reset_recovers) ... ok
+test_cancel_keeps_result_failed_import_clears_it_and_recovers (test_decode_desktop.DecodeDesktopTests.test_cancel_keeps_result_failed_import_clears_it_and_recovers) ... This plugin does not support raise()
+ok
+test_file_menu_open_and_window_reuse (test_decode_desktop.DecodeDesktopTests.test_file_menu_open_and_window_reuse) ... This plugin does not support raise()
+This plugin does not support raise()
+ok
+test_import_copy_save_preserves_control_bytes_and_generation (test_decode_desktop.DecodeDesktopTests.test_import_copy_save_preserves_control_bytes_and_generation) ... This plugin does not support raise()
+ok
+test_save_cancel_failure_and_successful_error_correction (test_decode_desktop.DecodeDesktopTests.test_save_cancel_failure_and_successful_error_correction) ... This plugin does not support raise()
+ok
+test_all_existing_presets_frames_and_large_output (test_decode_desktop.DecodeFileTests.test_all_existing_presets_frames_and_large_output) ... ok
+test_cli_exact_output_log_failure_and_no_history (test_decode_desktop.DecodeFileTests.test_cli_exact_output_log_failure_and_no_history) ... ok
+test_missing_corrupt_wrong_format_blank_and_size_limits (test_decode_desktop.DecodeFileTests.test_missing_corrupt_wrong_format_blank_and_size_limits) ... libpng error: Read Error
+ok
+test_png_jpeg_bmp_and_transparency_read_pixels (test_decode_desktop.DecodeFileTests.test_png_jpeg_bmp_and_transparency_read_pixels) ... ok
+test_bch_repairs_both_format_copies (test_decoder.DecoderTests.test_bch_repairs_both_format_copies) ... ok
+test_blank_random_inverted_mirrored_and_invalid_dimensions (test_decoder.DecoderTests.test_blank_random_inverted_mirrored_and_invalid_dimensions) ... ok
+test_conflicting_valid_format_copies_rejected (test_decoder.DecoderTests.test_conflicting_valid_format_copies_rejected) ... ok
+test_control_bytes_and_multiple_byte_segments (test_decoder.DecoderTests.test_control_bytes_and_multiple_byte_segments) ... ok
+test_four_selected_codeword_errors_rejected (test_decoder.DecoderTests.test_four_selected_codeword_errors_rejected) ... ok
+test_independent_forty_symbols_all_masks_and_rotations (test_decoder.DecoderTests.test_independent_forty_symbols_all_masks_and_rotations) ... ok
+test_independent_supported_specs_and_unsupported_modes (test_decoder.DecoderTests.test_independent_supported_specs_and_unsupported_modes) ... ok
+test_minimum_pixels_offsets_non_square_canvas_and_gray (test_decoder.DecoderTests.test_minimum_pixels_offsets_non_square_canvas_and_gray) ... ok
+test_multiple_qr_codes_require_crop (test_decoder.DecoderTests.test_multiple_qr_codes_require_crop) ... ok
+test_one_unreadable_format_copy_falls_back_to_other (test_decoder.DecoderTests.test_one_unreadable_format_copy_falls_back_to_other) ... ok
+test_reed_solomon_repairs_one_two_and_three_codewords (test_decoder.DecoderTests.test_reed_solomon_repairs_one_two_and_three_codewords) ... ok
+test_valid_rs_but_malformed_count_terminator_or_padding (test_decoder.DecoderTests.test_valid_rs_but_malformed_count_terminator_or_padding) ... ok
+test_changed_input_invalidates_old_result (test_desktop.DesktopTests.test_changed_input_invalidates_old_result) ... ok
+test_corrupt_history_dialog_can_recover (test_desktop.DesktopTests.test_corrupt_history_dialog_can_recover) ... This plugin does not support raise()
+ok
+test_generate_has_image_matrix_and_log (test_desktop.DesktopTests.test_generate_has_image_matrix_and_log) ... ok
+test_history_empty_state_and_external_refresh (test_desktop.DesktopTests.test_history_empty_state_and_external_refresh) ... This plugin does not support raise()
+ok
+test_history_reopens_after_window_restart_and_charts_match (test_desktop.DesktopTests.test_history_reopens_after_window_restart_and_charts_match) ... This plugin does not support raise()
+ok
+test_history_storage_failure_keeps_preview_and_shows_warning (test_desktop.DesktopTests.test_history_storage_failure_keeps_preview_and_shows_warning) ... ok
+test_invalid_input_retains_log_and_recovers (test_desktop.DesktopTests.test_invalid_input_retains_log_and_recovers) ... ok
+test_latin1_and_whitespace_are_preserved (test_desktop.DesktopTests.test_latin1_and_whitespace_are_preserved) ... ok
+test_native_save_actions_export_correct_files (test_desktop.DesktopTests.test_native_save_actions_export_correct_files) ... ok
+test_samples_clear_and_information (test_desktop.DesktopTests.test_samples_clear_and_information) ... This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+ok
+test_save_cancel_and_write_failure (test_desktop.DesktopTests.test_save_cancel_and_write_failure) ... ok
+test_default_suffix_and_cancel (test_dialogs.DialogTests.test_default_suffix_and_cancel) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_atomic_failure_preserves_old_history_and_qr (test_history.HistoryTests.test_atomic_failure_preserves_old_history_and_qr) ... ok
+test_corrupt_history_is_reported_without_overwriting (test_history.HistoryTests.test_corrupt_history_is_reported_without_overwriting) ... ok
+test_empty_and_mixed_day_analytics (test_history.HistoryTests.test_empty_and_mixed_day_analytics) ... ok
+test_render_failure_is_recorded_once (test_history.HistoryTests.test_render_failure_is_recorded_once) ... ok
+test_restart_preserves_exact_text_and_required_fields (test_history.HistoryTests.test_restart_preserves_exact_text_and_required_fields) ... ok
+test_writer_contention_does_not_lose_existing_requests (test_history.HistoryTests.test_writer_contention_does_not_lose_existing_requests) ... ok
+test_decoder_switch_keeps_image_and_raw_text_and_translates_failures (test_localization.LocalizationTests.test_decoder_switch_keeps_image_and_raw_text_and_translates_failures) ... This plugin does not support raise()
+ok
+test_dialog_picker_and_catalog_parameters (test_localization.LocalizationTests.test_dialog_picker_and_catalog_parameters) ... ok
+test_errors_and_exports_follow_language_but_csv_and_user_text_do_not (test_localization.LocalizationTests.test_errors_and_exports_follow_language_but_csv_and_user_text_do_not) ... This plugin does not support raise()
+ok
+test_open_dialogs_translate_and_new_dialogs_inherit_language (test_localization.LocalizationTests.test_open_dialogs_translate_and_new_dialogs_inherit_language) ... This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_switch_keeps_input_selection_result_and_history_and_removes_warning (test_localization.LocalizationTests.test_switch_keeps_input_selection_result_and_history_and_removes_warning) ... ok
+test_cli_manual_mask_and_default_auto_history (test_mask_desktop.MaskDesktopTests.test_cli_manual_mask_and_default_auto_history) ... ok
+test_default_auto_scores_and_manual_selection (test_mask_desktop.MaskDesktopTests.test_default_auto_scores_and_manual_selection) ... This plugin does not support propagateSizeHints()
+ok
+test_error_and_clear_remove_old_scores (test_mask_desktop.MaskDesktopTests.test_error_and_clear_remove_old_scores) ... ok
+test_all_candidate_matrices_totals_and_auto_match_independent_fixture (test_masking.MaskingTests.test_all_candidate_matrices_totals_and_auto_match_independent_fixture) ... ok
+test_all_masks_have_matching_format_and_recover_original_payload (test_masking.MaskingTests.test_all_masks_have_matching_format_and_recover_original_payload) ... ok
+test_formula_truth_tables_and_reserved_cells (test_masking.MaskingTests.test_formula_truth_tables_and_reserved_cells) ... ok
+test_invalid_mask_and_actual_history_metadata (test_masking.MaskingTests.test_invalid_mask_and_actual_history_metadata) ... ok
+test_n1_runs_and_n2_overlapping_squares (test_masking.MaskingTests.test_n1_runs_and_n2_overlapping_squares) ... ok
+test_n3_ratios_both_sides_scaling_and_virtual_border (test_masking.MaskingTests.test_n3_ratios_both_sides_scaling_and_virtual_border) ... ok
+test_n4_integer_boundary_bands_and_tie_break (test_masking.MaskingTests.test_n4_integer_boundary_bands_and_tie_break) ... ok
+test_old_csv_records_remain_readable (test_masking.MaskingTests.test_old_csv_records_remain_readable) ... ok
+test_extract_payload_and_padding_from_final_matrix (test_qr.EncodingTests.test_extract_payload_and_padding_from_final_matrix) ... ok
+test_failure_retains_log_and_rejects_unsupported_input (test_qr.EncodingTests.test_failure_retains_log_and_rejects_unsupported_input) ... ok
+test_format_information_examples (test_qr.EncodingTests.test_format_information_examples) ... ok
+test_matches_assignment_reference (test_qr.EncodingTests.test_matches_assignment_reference) ... ok
+test_png_has_exact_modules_and_quiet_zone (test_qr.EncodingTests.test_png_has_exact_modules_and_quiet_zone) ... ok
+test_cli_input_and_error_exit_codes (test_services.ServiceTests.test_cli_input_and_error_exit_codes) ... ok
+test_failed_replace_preserves_existing_file_and_cleans_temp (test_services.ServiceTests.test_failed_replace_preserves_existing_file_and_cleans_temp) ... ok
+test_manual_zero_demo_images_match_v1_and_logs_include_scores (test_services.ServiceTests.test_manual_zero_demo_images_match_v1_and_logs_include_scores) ... ok
+test_success_and_failure_exports (test_services.ServiceTests.test_success_and_failure_exports) ... ok
+test_alignment_pattern_reserved_cells_remainder_and_format (test_specification.SpecificationTests.test_alignment_pattern_reserved_cells_remainder_and_format) ... ok
+test_all_eight_specs_match_128_independent_matrices_and_scores (test_specification.SpecificationTests.test_all_eight_specs_match_128_independent_matrices_and_scores) ... ok
+test_auto_selects_smallest_version_and_lowest_ecc (test_specification.SpecificationTests.test_auto_selects_smallest_version_and_lowest_ecc) ... ok
+test_capacity_boundaries_and_manual_settings_are_respected (test_specification.SpecificationTests.test_capacity_boundaries_and_manual_settings_are_respected) ... ok
+test_independent_images_decode_all_specs_masks_and_rotations (test_specification.SpecificationTests.test_independent_images_decode_all_specs_masks_and_rotations) ... ok
+test_reed_solomon_repair_limit_for_every_combination (test_specification.SpecificationTests.test_reed_solomon_repair_limit_for_every_combination) ... ok
+test_v2_render_uses_actual_matrix_size_and_exact_modules (test_specification.SpecificationTests.test_v2_render_uses_actual_matrix_size_and_exact_modules) ... ok
+test_all_combinations_report_capacity_size_and_history (test_specification_desktop.SpecificationDesktopTests.test_all_combinations_report_capacity_size_and_history) ... ok
+test_auto_upgrade_fixed_capacity_failure_and_recovery (test_specification_desktop.SpecificationDesktopTests.test_auto_upgrade_fixed_capacity_failure_and_recovery) ... ok
+test_manual_initial_selection_and_clear_preserve_settings (test_specification_desktop.SpecificationDesktopTests.test_manual_initial_selection_and_clear_preserve_settings) ... ok
+test_settings_invalidate_old_large_preview_but_keep_manual_mask (test_specification_desktop.SpecificationDesktopTests.test_settings_invalidate_old_large_preview_but_keep_manual_mask) ... This plugin does not support propagateSizeHints()
+ok
+test_v2_appearance_preview_and_export_use_correct_geometry (test_specification_desktop.SpecificationDesktopTests.test_v2_appearance_preview_and_export_use_correct_geometry) ... This plugin does not support propagateSizeHints()
+ok
+test_cli_auto_manual_demo_and_gui_initial_options (test_specification_desktop.SpecificationServiceTests.test_cli_auto_manual_demo_and_gui_initial_options) ... ok
+test_failed_render_keeps_actual_auto_resolution (test_specification_desktop.SpecificationServiceTests.test_failed_render_keeps_actual_auto_resolution) ... ok
+test_history_records_final_specs_manual_failure_and_unresolved_auto (test_specification_desktop.SpecificationServiceTests.test_history_records_final_specs_manual_failure_and_unresolved_auto) ... ok
+
+----------------------------------------------------------------------
+Ran 88 tests in 6.567s
+
+OK

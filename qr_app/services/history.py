@@ -13,10 +13,10 @@ import json
 import os
 from pathlib import Path
 from uuid import UUID, uuid4
-
 import pandas as pd
 
 from qr_app.services.files import write_bytes
+from qr_app.i18n import message as tr
 
 DEFAULT_HISTORY_PATH = Path(__file__).resolve().parents[2] / "data" / "generation_history.csv"
 COLUMNS = ["timestamp", "id", "text", "version", "ecc_level", "mask", "options",
@@ -64,7 +64,7 @@ class HistoryStore:
             self._validate(frame)
             return frame
         except (OSError, ValueError, pd.errors.ParserError) as exc:
-            raise HistoryError(f"无法读取历史文件，请检查文件格式与权限：{self.path}\n{exc}") from exc
+            raise HistoryError(tr('无法读取历史文件，请检查文件格式与权限：{p0}\n{p1}', p0=self.path, p1=exc)) from exc
 
     @staticmethod
     def _validate(frame: pd.DataFrame) -> None:
@@ -116,7 +116,7 @@ class HistoryStore:
                 self._validate(frame)
                 write_bytes(self.path, frame.to_csv(index=False, lineterminator="\n", quoting=csv.QUOTE_ALL).encode("utf-8"))
         except (OSError, ValueError) as exc:
-            raise HistoryError(f"无法保存历史记录（文件可能正被占用）：{self.path}\n{exc}") from exc
+            raise HistoryError(tr('无法保存历史记录（文件可能正被占用）：{p0}\n{p1}', p0=self.path, p1=exc)) from exc
         return request_id
 
 
