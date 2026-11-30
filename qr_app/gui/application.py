@@ -50,5 +50,7 @@ def run_desktop(history_store=None, mask=None, version=None, ecc_level=None) -> 
     app.setOrganizationName("CS2PP")
     apply_theme(app)
     window = MainWindow(history_store, mask, version, ecc_level)
-    window.show()
+    # Let the window manager fit the current screen, including its menu/task bars.
+    # Keep normal restore, resize and multi-monitor behaviour available.
+    window.showMaximized()
     return app.exec()
