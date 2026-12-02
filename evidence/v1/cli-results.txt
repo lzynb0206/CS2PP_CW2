@@ -1,3 +1,0 @@
-PASS: interactive known input -> PNG and log; exit 0.
-PASS: unsupported input -> partial error log; exit 2.
-PASS: browser PNG download matches CLI demonstration PNG byte-for-byte.

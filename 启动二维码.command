@@ -1,7 +1,9 @@
 #!/bin/zsh
 cd -- "${0:A:h}" || exit 1
 if [[ ! -x .venv/bin/python ]]; then
-  print '请先按照 README.md 创建 Python 3.13.9 虚拟环境并安装依赖。'
+  print '未找到虚拟环境，请使用 Python 3.13.9 在项目目录执行：'
+  print 'python3 -m venv .venv'
+  print '.venv/bin/python -m pip install -r requirements.txt'
   read '?按回车退出。'
   exit 1
 fi

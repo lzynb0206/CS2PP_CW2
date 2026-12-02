@@ -2,7 +2,7 @@
 
 Scope: a single well-formed QR, square modules, light background; right-angle
 rotations accepted. No camera perspective correction or learned recognition.
-Implementation: Codex-assisted extension. See docs/decoding.md.
+Implementation: Codex-assisted extension.
 """
 
 from itertools import combinations

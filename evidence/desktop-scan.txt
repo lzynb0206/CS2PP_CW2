@@ -1,2 +1,0 @@
-Desktop preview decoded: ["known"]
-PASS: rendered desktop preview decodes to the original input.

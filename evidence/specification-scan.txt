@@ -1,9 +1,0 @@
-PASS: v1-H.png -> ["known"]
-PASS: v1-L.png -> ["known"]
-PASS: v1-M.png -> ["known"]
-PASS: v1-Q.png -> ["known"]
-PASS: v2-H.png -> ["known"]
-PASS: v2-L.png -> ["known"]
-PASS: v2-M.png -> ["known"]
-PASS: v2-Q.png -> ["known"]
-8/8 images decoded to known. Software image checks only; target device scanning still required.
