@@ -1,8 +1,8 @@
 """Native workbench layout. User actions are connected in the controller."""
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QFontDatabase, QKeySequence
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QSizePolicy, QSplitter, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QToolTip, QScrollArea, QSizePolicy, QSplitter, QVBoxLayout
 
 from qr_app.core.encoder import DEMO_TEXTS
 from qr_app.gui.controller import WorkbenchController
@@ -32,6 +32,27 @@ def panel() -> tuple[QFrame, QVBoxLayout]:
     layout.setContentsMargins(22, 20, 22, 20)
     layout.setSpacing(14)
     return frame, layout
+
+
+def sidebar_divider(layout):
+    layout.addSpacing(18)
+    line = QFrame()
+    line.setObjectName("sectionDivider")
+    line.setFixedHeight(1)
+    layout.addWidget(line)
+    layout.addSpacing(18)
+
+
+def help_button(text, accessible_name, explanation=""):
+    button = QPushButton(text)
+    button.setObjectName("hintButton")
+    button.setAccessibleName(accessible_name)
+    button.setToolTip(explanation)
+    button.setAccessibleDescription(explanation)
+    # Click/keyboard access as well as hover; use the current translated tooltip.
+    button.clicked.connect(lambda: QToolTip.showText(
+        button.mapToGlobal(QPoint(0, button.height())), button.toolTip(), button))
+    return button
 
 
 class MainWindow(QMainWindow):
@@ -64,21 +85,48 @@ class MainWindow(QMainWindow):
         body = QHBoxLayout()
         body.setSpacing(16)
         input_panel, inputs = panel()
-        inputs.setSpacing(9)
-        inputs.addWidget(label(tr('输入内容'), "sectionTitle"))
-        text_label = label(tr('文字或短网址'))
+        input_panel.setObjectName("inputPanel")
+        inputs.setSpacing(0)
+
+        # Separate input, QR settings and secondary tools with consistent spacing.
+        input_section = QVBoxLayout()
+        input_section.setSpacing(10)
+        input_heading = QHBoxLayout()
+        text_label = label(tr('输入内容'), "sectionTitle")
+        input_heading.addWidget(text_label)
+        input_heading.addStretch()
+        self.clear_button = QPushButton(tr('清空'))
+        self.clear_button.setObjectName("inlineButton")
+        self.clear_button.setToolTip(tr('清除输入与结果'))
+        self.clear_button.setAccessibleName(tr('清除输入与结果'))
+        input_heading.addWidget(self.clear_button)
+        input_section.addLayout(input_heading)
         self.text_input = QPlainTextEdit()
         self.text_input.setObjectName("textInput")
-        self.text_input.setPlaceholderText(tr('输入文字，例如 known'))
+        self.text_input.setPlaceholderText(tr('输入文字或短网址，例如 known'))
         self.text_input.setAccessibleName(tr('待编码文字'))
-        self.text_input.setFixedHeight(90)
+        self.text_input.setFixedHeight(96)
         text_label.setBuddy(self.text_input)
-        inputs.addWidget(text_label)
-        inputs.addWidget(self.text_input)
-        self.capacity = label(tr('0 / 17 字节'), "muted")
-        inputs.addWidget(self.capacity)
-        inputs.addWidget(label(tr('使用 ISO-8859-1 字符集，不支持中文和希腊字母。输入中的空格会被保留。'), "muted", True))
-        # Codex-assisted version/ECC controls; capacity follows the selected pair.
+        input_section.addWidget(self.text_input)
+        input_meta = QHBoxLayout()
+        self.capacity = label(tr('0 / 17 字节'), "muted", True)
+        input_meta.addWidget(self.capacity, 1)
+        character_help = tr('使用 ISO-8859-1 字符集，不支持中文和希腊字母。输入中的空格会被保留。')
+        self.text_input.setAccessibleDescription(character_help)
+        self.charset_help = help_button("ISO-8859-1", tr('字符集说明'), character_help)
+        input_meta.addWidget(self.charset_help)
+        input_section.addLayout(input_meta)
+        inputs.addLayout(input_section)
+        sidebar_divider(inputs)
+
+        parameters = QVBoxLayout()
+        parameters.setSpacing(12)
+        settings_heading = QHBoxLayout()
+        settings_heading.addWidget(label(tr('二维码参数'), "sectionTitle"))
+        settings_heading.addStretch()
+        self.spec_help = help_button("?", tr('参数说明'))
+        settings_heading.addWidget(self.spec_help)
+        parameters.addLayout(settings_heading)
         self.version_selector = QComboBox()
         self.version_selector.setAccessibleName(tr('二维码版本'))
         self.version_selector.addItem(tr('自动（最小可用尺寸）'), None)
@@ -91,55 +139,64 @@ class MainWindow(QMainWindow):
         for level in "LMQH":
             self.ecc_selector.addItem(level, level)
         self.ecc_selector.setCurrentIndex(self.ecc_selector.findData(ecc_level))
-        for title, selector in ((tr('版本'), self.version_selector), (tr('纠错'), self.ecc_selector)):
-            row = QHBoxLayout()
-            caption = label(title)
-            caption.setBuddy(selector)
-            row.addWidget(caption)
-            row.addWidget(selector, 1)
-            inputs.addLayout(row)
-        self.spec_notice = label("", "muted", True)
-        self.spec_notice.setToolTip(tr('Byte 容量：\nV1：L 17 / M 14 / Q 11 / H 7 字节\nV2：L 32 / M 26 / Q 20 / H 14 字节'))
-        inputs.addWidget(self.spec_notice)
-        mask_row = QHBoxLayout()
-        mask_label = label(tr('掩码'))
         self.mask_selector = QComboBox()
         self.mask_selector.setAccessibleName(tr('自动或手动选择掩码'))
         self.mask_selector.addItem(tr('自动选择（最低罚分）'), None)
         for number in range(8):
             self.mask_selector.addItem(tr('手动 · 掩码 {p0}', p0=number), number)
         self.mask_selector.setCurrentIndex(self.mask_selector.findData(mask))
-        mask_label.setBuddy(self.mask_selector)
-        mask_row.addWidget(mask_label)
-        mask_row.addWidget(self.mask_selector, 1)
-        inputs.addLayout(mask_row)
+        settings_grid = QGridLayout()
+        settings_grid.setHorizontalSpacing(14)
+        settings_grid.setVerticalSpacing(12)
+        settings_grid.setColumnStretch(1, 1)
+        for row, (title, selector) in enumerate(((tr('版本'), self.version_selector),
+                                               (tr('纠错'), self.ecc_selector),
+                                               (tr('掩码'), self.mask_selector))):
+            caption = label(title, "fieldLabel")
+            caption.setBuddy(selector)
+            selector.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            settings_grid.addWidget(caption, row, 0)
+            settings_grid.addWidget(selector, row, 1)
+        parameters.addLayout(settings_grid)
+        self.spec_notice = label("", "muted", True)
+        parameters.addWidget(self.spec_notice)
+        inputs.addLayout(parameters)
+        inputs.addSpacing(18)
         self.generate_button = QPushButton(tr('生成二维码'))
         self.generate_button.setObjectName("primary")
-        self.generate_button.setMinimumHeight(42)
+        self.generate_button.setMinimumHeight(44)
         inputs.addWidget(self.generate_button)
-        self.clear_button = QPushButton(tr('清除输入与结果'))
-        self.clear_button.setObjectName("quiet")
-        inputs.addWidget(self.clear_button)
-        # Codex-assisted reverse-decoding extension: independent import workspace.
-        self.decode_button = QPushButton(tr('图片解码…'))
-        inputs.addWidget(self.decode_button)
-        inputs.addSpacing(8)
-        inputs.addWidget(label(tr('作业样例'), "sectionTitle"))
+        sidebar_divider(inputs)
+
+        samples_section = QVBoxLayout()
+        samples_section.setSpacing(12)
+        samples_section.addWidget(label(tr('作业样例'), "sectionTitle"))
+        sample_row = QHBoxLayout()
+        sample_row.setSpacing(10)
         self.samples = QComboBox()
         self.samples.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.samples.setMinimumContentsLength(12)
+        self.samples.setMinimumContentsLength(8)
         self.samples.setAccessibleName(tr('作业指定样例'))
         for index, sample in enumerate(DEMO_TEXTS, start=1):
             self.samples.addItem(f"{index:02}  {sample}", sample)
-        inputs.addWidget(self.samples)
-        self.load_sample_button = QPushButton(tr('载入样例'))
-        inputs.addWidget(self.load_sample_button)
+            self.samples.setItemData(index - 1, sample, Qt.ToolTipRole)
+        sample_row.addWidget(self.samples, 1)
+        self.load_sample_button = QPushButton(tr('载入'))
+        self.load_sample_button.setAccessibleName(tr('载入样例'))
+        self.load_sample_button.setToolTip(tr('载入样例'))
+        self.load_sample_button.setObjectName("sampleLoad")
+        sample_row.addWidget(self.load_sample_button)
+        samples_section.addLayout(sample_row)
+        inputs.addLayout(samples_section)
+        sidebar_divider(inputs)
+        self.decode_button = QPushButton(tr('图片解码…'))
+        inputs.addWidget(self.decode_button)
         inputs.addStretch()
         input_scroll = QScrollArea()
         input_scroll.setObjectName("inputScroll")
         input_scroll.setWidgetResizable(True)
         input_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        input_scroll.setFixedWidth(320)
+        input_scroll.setFixedWidth(340)
         input_scroll.setFrameShape(QFrame.NoFrame)
         input_scroll.setWidget(input_panel)
         body.addWidget(input_scroll)

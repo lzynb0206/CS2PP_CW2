@@ -3,7 +3,7 @@ QWidget { color: #242424; }
 QLabel { background: transparent; }
 QLabel#appTitle { color: #151515; font-size: 27px; font-weight: 600; }
 QLabel#muted { color: #666666; font-size: 12px; }
-QFrame#panel { background: #ffffff; border: 1px solid #e1e1e1; border-radius: 10px; }
+QFrame#panel, QFrame#inputPanel { background: #ffffff; border: 1px solid #e1e1e1; border-radius: 10px; }
 QScrollArea#inputScroll { background: transparent; border: none; }
 QLabel#sectionTitle { color: #282828; font-size: 14px; font-weight: 600; }
 QLabel#spec { color: #666666; font-size: 11px; }
@@ -54,3 +54,10 @@ QLineEdit, QSpinBox { background: #ffffff; color: #222222; border: 1px solid #cc
 QLineEdit:focus, QSpinBox:focus { border-color: #333333; }
 QCheckBox { padding: 6px 0; }
 QCheckBox:focus { outline: 1px solid #555555; }
+
+QFrame#sectionDivider { background: #ebebeb; border: none; }
+QLabel#fieldLabel { color: #555555; }
+QPushButton#inlineButton, QPushButton#hintButton { color: #777777; background: transparent; border: 1px solid transparent; padding: 3px 6px; font-size: 12px; }
+QPushButton#inlineButton:hover, QPushButton#hintButton:hover { color: #242424; background: #f4f4f4; }
+QPushButton#inlineButton:focus, QPushButton#hintButton:focus { border-color: #777777; }
+QPushButton#sampleLoad { padding: 8px 12px; }

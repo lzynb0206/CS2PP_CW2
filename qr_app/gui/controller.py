@@ -63,17 +63,24 @@ class WorkbenchController(QObject):
             self.window.capacity.setText(tr('{p0} / {p1} 字节', p0=count, p1=spec.capacity) + (tr(' · 超出容量') if count > spec.capacity else ""))
         except UnicodeEncodeError:
             count = 0
-            self.window.capacity.setText(tr('包含 ISO-8859-1 不支持的字符'))
+            self.window.capacity.setText(tr('字符不受支持'))
+        summary = tr('当前：V{p0} / {p1} · {p2} × {p3}。', p0=spec.version, p1=spec.ecc_level, p2=spec.size, p3=spec.size)
         notice = tr('当前：V{p0} / {p1} · {p2} × {p3}。', p0=spec.version, p1=spec.ecc_level, p2=spec.size, p3=spec.size)
         if count > spec.capacity:
+            summary += "\n" + tr('输入超出容量，请调整参数。')
             notice += tr('容量不足，请缩短输入或调整版本/纠错等级。')
         elif self.window.version_selector.currentData() is None and spec.version == 2:
+            summary += "\n" + tr('自动使用 V2。')
             notice += tr('输入超出 V1 的所选等级容量，自动使用 V2。')
         if self.window.ecc_selector.currentData() is None:
             notice += tr('自动纠错按作业要求采用最低等级 L。')
         elif spec.ecc_level != "L":
             notice += tr('较高纠错等级会减少可存文字容量。')
-        self.window.spec_notice.setText(notice)
+        explanation = notice + "\n\n" + tr('Byte 容量：\nV1：L 17 / M 14 / Q 11 / H 7 字节\nV2：L 32 / M 26 / Q 20 / H 14 字节')
+        self.window.spec_notice.setText(summary)
+        self.window.spec_notice.setToolTip(explanation)
+        self.window.spec_help.setToolTip(explanation)
+        self.window.spec_help.setAccessibleDescription(explanation)
         preset = next((item.name for item in PRESETS.values() if item.appearance == self.appearance), tr('自定义'))
         pixels = self.appearance.pixels_for(spec.size)
         self.window.appearance_summary.setText(tr('{p0} · 导出 {p1} × {p2} px · 留白 {p3} 模块 · 对比度 {p4:.2f}:1', p0=preset, p1=pixels, p2=pixels, p3=self.appearance.quiet_zone, p4=self.appearance.contrast))

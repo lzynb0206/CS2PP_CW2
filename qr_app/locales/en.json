@@ -243,5 +243,14 @@
   "手动": "Manually selected",
   "切换界面语言": "Switch interface language",
   "中文": "中文",
-  "：": ": "
+  "：": ": ",
+  "清空": "Clear",
+  "输入文字或短网址，例如 known": "Enter text or a short URL, e.g. known",
+  "字符集说明": "Character set help",
+  "二维码参数": "QR settings",
+  "参数说明": "QR settings help",
+  "载入": "Load",
+  "字符不受支持": "Unsupported characters",
+  "输入超出容量，请调整参数。": "Over capacity. Adjust the settings.",
+  "自动使用 V2。": "Automatically using V2."
 }
