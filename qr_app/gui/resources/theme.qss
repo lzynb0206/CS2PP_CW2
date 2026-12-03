@@ -61,3 +61,11 @@ QPushButton#inlineButton, QPushButton#hintButton { color: #777777; background: t
 QPushButton#inlineButton:hover, QPushButton#hintButton:hover { color: #242424; background: #f4f4f4; }
 QPushButton#inlineButton:focus, QPushButton#hintButton:focus { border-color: #777777; }
 QPushButton#sampleLoad { padding: 8px 12px; }
+
+QTabWidget#detailsTabs QTabBar::tab { background: transparent; color: #666666; border: 1px solid transparent; border-radius: 6px; padding: 8px 14px; margin-right: 6px; min-height: 20px; }
+QTabWidget#detailsTabs QTabBar::tab:selected { background: #eeeeee; color: #222222; border-color: #dedede; }
+QTabWidget#detailsTabs QTabBar::tab:hover { background: #f5f5f5; }
+QLabel#maskSummary { color: #666666; font-size: 12px; }
+QTableView#maskTable { border-color: #e5e5e5; alternate-background-color: #fafafa; }
+QTableView#maskTable::item { padding: 2px 10px; border-bottom: 1px solid #eeeeee; }
+QTableView#maskTable QHeaderView::section { background: #f5f5f5; padding: 8px 10px; }
