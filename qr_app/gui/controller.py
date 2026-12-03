@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt
 
 from qr_app.core.encoder import matrix_text
 from qr_app.core.specification import QRInputError, candidates, select_specification
-from qr_app.gui.dialogs import choose_export_path
+from qr_app.gui.dialogs import InformationDialog, choose_export_path
 from qr_app.gui.history import HistoryDialog
 from qr_app.gui.appearance import AppearanceDialog, LargePreviewDialog
 from qr_app.core.appearance import Appearance, PRESETS
@@ -28,7 +28,9 @@ class WorkbenchController(QObject):
         self.appearance_dialog = None
         self.large_preview_dialog = None
         self.decode_dialog = None
+        self.information_dialog = None
         window.decode_button.clicked.connect(self.show_decoder)
+        window.information_button.clicked.connect(self.show_information)
         window.generate_button.clicked.connect(self.generate)
         window.clear_button.clicked.connect(self.clear)
         window.load_sample_button.clicked.connect(self.load_sample)
@@ -100,6 +102,14 @@ class WorkbenchController(QObject):
         self.decode_dialog.show()
         self.decode_dialog.raise_()
         self.decode_dialog.activateWindow()
+
+    @Slot()
+    def show_information(self):
+        if self.information_dialog is None:
+            self.information_dialog = InformationDialog(self.window)
+        self.information_dialog.show()
+        self.information_dialog.raise_()
+        self.information_dialog.activateWindow()
 
     def reset_result(self):
         if self.large_preview_dialog is not None:
@@ -233,6 +243,7 @@ class WorkbenchController(QObject):
     @Slot()
     def load_sample(self):
         self.window.text_input.setPlainText(self.window.samples.currentData())
+        self.generate()
         self.window.text_input.setFocus()
 
     @Slot()
