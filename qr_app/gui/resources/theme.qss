@@ -3,17 +3,15 @@ QWidget { color: #242424; }
 QLabel { background: transparent; }
 QLabel#appTitle { color: #151515; font-size: 27px; font-weight: 600; }
 QLabel#muted { color: #666666; font-size: 12px; }
-QLabel#online { color: #666666; font-size: 12px; }
-QLabel#version { color: #555555; background: #ebebeb; padding: 4px 12px; border-radius: 12px; font-size: 11px; }
 QFrame#panel { background: #ffffff; border: 1px solid #e1e1e1; border-radius: 10px; }
 QScrollArea#inputScroll { background: transparent; border: none; }
 QLabel#sectionTitle { color: #282828; font-size: 14px; font-weight: 600; }
 QLabel#spec { color: #666666; font-size: 11px; }
 QLabel#resultBadge { color: #505050; background: #f3f3f3; padding: 4px 9px; border-radius: 5px; font-size: 11px; }
-QLabel#status { color: #686868; padding: 5px 8px; font-size: 12px; }
-QLabel#status[error="true"] { color: #202020; background: #eaeaea; border-radius: 5px; font-weight: 600; }
+QLabel#status { color: #686868; padding: 0; font-size: 12px; }
+QLabel#status[error="true"] { color: #202020; background: #eaeaea; padding: 6px 8px; border-radius: 5px; font-weight: 600; }
 QLabel#warning { color: #6c6c6c; background: #f6f6f6; border-left: 2px solid #d3d3d3; padding: 11px 12px; font-size: 12px; }
-QPlainTextEdit, QTextBrowser { color: #303030; background: #fafafa; border: 1px solid #e3e3e3; border-radius: 6px; padding: 11px; selection-background-color: #303030; selection-color: #ffffff; }
+QPlainTextEdit { color: #303030; background: #fafafa; border: 1px solid #e3e3e3; border-radius: 6px; padding: 11px; selection-background-color: #303030; selection-color: #ffffff; }
 QPlainTextEdit#textInput { background: #ffffff; border-color: #d4d4d4; }
 QPlainTextEdit:focus, QPlainTextEdit#textInput:focus { border-color: #555555; }
 QPushButton { color: #333333; background: #ffffff; border: 1px solid #d8d8d8; border-radius: 6px; padding: 8px 16px; }

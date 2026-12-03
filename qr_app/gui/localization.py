@@ -107,10 +107,6 @@ class QPlainTextEdit(Localized, W.QPlainTextEdit):
         super().clear()
 
 
-class QTextBrowser(Localized, W.QTextBrowser):
-    pass
-
-
 class QLineEdit(Localized, W.QLineEdit):
     pass
 

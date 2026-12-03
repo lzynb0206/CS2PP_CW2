@@ -4,7 +4,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontDatabase, QKeySequence
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QSizePolicy, QSplitter, QVBoxLayout
 
-from qr_app import __version__
 from qr_app.core.encoder import DEMO_TEXTS
 from qr_app.gui.controller import WorkbenchController
 from qr_app.gui.preview import QRPreview
@@ -39,7 +38,7 @@ class MainWindow(QMainWindow):
     def __init__(self, history_store: HistoryStore | None = None, mask: int | None = None,
                  version: int | None = None, ecc_level: str | None = None):
         super().__init__()
-        self.setWindowTitle(tr('QR 工作台 · {p0}', p0=__version__))
+        self.setWindowTitle("QR")
         self.resize(1220, 900)
         self.setMinimumSize(1020, 720)
         self.setObjectName("mainWindow")
@@ -49,11 +48,6 @@ class MainWindow(QMainWindow):
         root.setContentsMargins(24, 22, 24, 16)
         root.setSpacing(16)
         header = QHBoxLayout()
-        title = QVBoxLayout()
-        title.setSpacing(4)
-        title.addWidget(label(tr('QR 工作台'), "appTitle"))
-        title.addWidget(label(tr('CS2PP · 二维码生成与解码'), "muted"))
-        header.addLayout(title)
         header.addStretch()
         self.language_button = QPushButton("English")
         self.language_button.setAccessibleName(tr("切换界面语言"))
@@ -65,12 +59,6 @@ class MainWindow(QMainWindow):
         header.addWidget(self.appearance_button)
         self.history_button = QPushButton(tr('历史与统计'))
         header.addWidget(self.history_button)
-        header.addSpacing(12)
-        header.addWidget(label(tr('本地运行'), "online"))
-        header.addSpacing(16)
-        version_badge = label(f"v{__version__}", "version")
-        version_badge.setFixedHeight(30)
-        header.addWidget(version_badge)
         root.addLayout(header)
 
         body = QHBoxLayout()
@@ -146,11 +134,7 @@ class MainWindow(QMainWindow):
         inputs.addWidget(self.samples)
         self.load_sample_button = QPushButton(tr('载入样例'))
         inputs.addWidget(self.load_sample_button)
-        inputs.addWidget(label(tr('每次生成会自动保存输入原文和结果，可在「历史与统计」中查看。'), "muted", True))
         inputs.addStretch()
-        self.information_button = QPushButton(tr('Information · 使用说明'))
-        self.information_button.setObjectName("quiet")
-        inputs.addWidget(self.information_button)
         input_scroll = QScrollArea()
         input_scroll.setObjectName("inputScroll")
         input_scroll.setWidgetResizable(True)
@@ -188,7 +172,12 @@ class MainWindow(QMainWindow):
         footer.addWidget(self.save_image_button)
         preview_layout.addLayout(footer)
         self.appearance_summary = label(tr('黑白高对比度 · 导出 464 × 464 px · 留白 4 模块'), "muted", True)
-        preview_layout.addWidget(self.appearance_summary)
+        result_details = QVBoxLayout()
+        result_details.setSpacing(4)
+        result_details.addWidget(self.appearance_summary)
+        self.status = label(tr('就绪 · 输入文字或载入一个样例。'), "status", True)
+        result_details.addWidget(self.status)
+        preview_layout.addLayout(result_details)
         output_splitter.addWidget(preview_panel)
 
         log_panel, log_layout = panel()
@@ -223,9 +212,6 @@ class MainWindow(QMainWindow):
         output_splitter.setSizes([430, 245])
         body.addWidget(output_splitter, 1)
         root.addLayout(body, 1)
-        self.status = label(tr('就绪 · 输入文字或载入一个样例。'), "status", True)
-        self.status.setMinimumHeight(32)
-        root.addWidget(self.status)
         self._create_actions()
         self.controller = WorkbenchController(self, history_store or HistoryStore())
 
@@ -262,10 +248,6 @@ class MainWindow(QMainWindow):
         close_action.setShortcut(QKeySequence.Close)
         close_action.triggered.connect(self.close)
         file_menu.addAction(close_action)
-        help_menu = self.menuBar().addMenu(tr('帮助'))
-        info_action = QAction(tr('Information · 使用说明'), self)
-        info_action.triggered.connect(self.information_button.click)
-        help_menu.addAction(info_action)
 
     def input_text(self) -> str:
         # QTextDocument.toPlainText normalises non-breaking spaces. Preserve

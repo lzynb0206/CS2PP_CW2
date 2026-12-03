@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt
 
 from qr_app.core.encoder import matrix_text
 from qr_app.core.specification import QRInputError, candidates, select_specification
-from qr_app.gui.dialogs import InformationDialog, choose_export_path
+from qr_app.gui.dialogs import choose_export_path
 from qr_app.gui.history import HistoryDialog
 from qr_app.gui.appearance import AppearanceDialog, LargePreviewDialog
 from qr_app.core.appearance import Appearance, PRESETS
@@ -21,7 +21,6 @@ class WorkbenchController(QObject):
         super().__init__(window)
         self.window = window
         self.outcome = None
-        self.information_dialog = None
         self.history_store = history_store
         self.history_dialog = None
         self.appearance = Appearance()
@@ -36,7 +35,6 @@ class WorkbenchController(QObject):
         window.text_input.textChanged.connect(self.input_changed)
         window.save_image_button.clicked.connect(self.save_image)
         window.save_log_button.clicked.connect(self.save_log)
-        window.information_button.clicked.connect(self.show_information)
         window.history_button.clicked.connect(self.show_history)
         window.appearance_button.clicked.connect(self.show_appearance)
         window.large_preview_button.clicked.connect(self.show_large_preview)
@@ -254,11 +252,3 @@ class WorkbenchController(QObject):
             QMessageBox.warning(self.window, tr('保存失败'), tr('无法保存文件，请检查路径和写入权限。\n{p0}', p0=exc))
             return
         self.window.set_status(tr('已保存 · {p0}', p0=path))
-
-    @Slot()
-    def show_information(self):
-        if self.information_dialog is None:
-            self.information_dialog = InformationDialog(self.window)
-        self.information_dialog.show()
-        self.information_dialog.raise_()
-        self.information_dialog.activateWindow()
