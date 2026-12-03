@@ -260,5 +260,9 @@
   "生成后显示 8 种掩码评分。": "Generate a QR code to compare all 8 masks.",
   "{p0}采用掩码 {p1} · 总分 {p2}": "{p0} mask {p1} · total {p2}",
   "日志": "Log",
-  "矩阵": "Matrix"
+  "矩阵": "Matrix",
+  "图片解码": "Decode image",
+  "解码说明": "Decoding help",
+  "导入二维码图片后显示原文。": "Import a QR image to see its text.",
+  "原文": "Text"
 }
