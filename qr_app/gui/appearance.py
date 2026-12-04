@@ -5,7 +5,7 @@ V1/V2 dimension wiring: Codex-assisted version/ECC extension.
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout
 
 from qr_app.core.appearance import Appearance, PRESETS, luminance
 from qr_app.core.render import png_bytes
@@ -25,43 +25,65 @@ def message(text="", name="muted"):
     return widget
 
 
+def card():
+    frame = QFrame()
+    frame.setObjectName("panel")
+    layout = QVBoxLayout(frame)
+    layout.setContentsMargins(20, 20, 20, 20)
+    layout.setSpacing(16)
+    return frame, layout
+
+
 class AppearanceDialog(QDialog):
     def __init__(self, appearance: Appearance, large_text: bool, matrix=None, parent=None, *, symbol_size=21):
         super().__init__(parent)
         self.setWindowTitle(tr('外观与无障碍'))
         self.setWindowModality(Qt.WindowModal)
-        self.resize(920, 680)
-        self.setMinimumSize(820, 580)
+        self.resize(1000, 620)
+        self.setMinimumSize(940, 580)
         self.matrix = matrix
         self.symbol_size = matrix.shape[0] if matrix is not None else symbol_size
         self._loading = False
-        root = QVBoxLayout(self)
-        root.setContentsMargins(22, 18, 22, 18)
-        root.addWidget(message(tr('外观与无障碍'), "appTitle"))
-        body = QHBoxLayout()
+        root = QHBoxLayout(self)
+        root.setContentsMargins(20, 20, 20, 20)
+        root.setSpacing(16)
+        settings_panel, settings_layout = card()
+        settings_panel.setFixedWidth(440)
+        header = QHBoxLayout()
+        header.addWidget(message(tr('外观设置'), "sectionTitle"))
+        header.addStretch()
+        self.reset_button = QPushButton(tr('恢复默认'))
+        self.reset_button.setObjectName("inlineButton")
+        self.reset_button.clicked.connect(self.reset_defaults)
+        header.addWidget(self.reset_button)
+        settings_layout.addLayout(header)
         controls = QWidget()
         form = QFormLayout(controls)
-        form.setRowWrapPolicy(QFormLayout.WrapLongRows)
-        form.setSpacing(12)
+        form.setContentsMargins(0, 0, 0, 0)
+        form.setRowWrapPolicy(QFormLayout.DontWrapRows)
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.setLabelAlignment(Qt.AlignVCenter)
+        form.setSpacing(16)
         self.presets = QComboBox()
         self.presets.setAccessibleName(tr('外观预设'))
         for key, preset in PRESETS.items():
             self.presets.addItem(preset.name, key)
         self.presets.addItem(tr('自定义'), "custom")
         form.addRow(tr('预设'), self.presets)
-        self.description = message()
-        form.addRow(self.description)
         self.foreground = QLineEdit()
         self.background = QLineEdit()
         self.foreground.setAccessibleName(tr('模块颜色十六进制值'))
         self.background.setAccessibleName(tr('背景颜色十六进制值'))
         for title, field in ((tr('模块颜色'), self.foreground), (tr('背景颜色'), self.background)):
             field.setMaxLength(7)
+            field.setMinimumWidth(100)
+            field.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
             row = QWidget()
             layout = QHBoxLayout(row)
             layout.setContentsMargins(0, 0, 0, 0)
-            layout.addWidget(field)
-            button = QPushButton(tr('选择颜色'))
+            layout.setSpacing(8)
+            layout.addWidget(field, 1)
+            button = QPushButton(tr('选择…'))
             button.setAccessibleName(title + tr('选择器'))
             button.clicked.connect(lambda checked=False, target=field: self.choose_color(target))
             layout.addWidget(button)
@@ -78,32 +100,34 @@ class AppearanceDialog(QDialog):
         self.quiet_zone.setSuffix(tr(' 模块'))
         self.quiet_zone.setAccessibleName(tr('空白边界宽度'))
         form.addRow(tr('四周留白'), self.quiet_zone)
-        self.frame = QCheckBox(tr('在留白之外添加细边框'))
+        self.frame = QCheckBox(tr('外边框'))
+        self.frame.setToolTip(tr('在留白之外添加细边框'))
+        self.frame.setAccessibleDescription(tr('在留白之外添加细边框'))
         form.addRow(self.frame)
-        self.large_text = QCheckBox(tr('界面大字模式（约 125%）'))
+        self.large_text = QCheckBox(tr('大字模式'))
+        self.large_text.setToolTip(tr('界面大字模式（约 125%）'))
+        self.large_text.setAccessibleDescription(tr('界面大字模式（约 125%）'))
         self.large_text.setChecked(large_text)
         form.addRow(self.large_text)
-        form.addRow(message(tr('始终使用完整方形模块和不透明背景；不覆盖定位图案或数据。更大的导出文件不会自动放大主窗口预览，可使用「放大预览」。')))
         scroll = QScrollArea()
+        scroll.setObjectName("inputScroll")
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.NoFrame)
         scroll.setWidget(controls)
-        body.addWidget(scroll, 1)
-        right = QVBoxLayout()
-        right.addWidget(message(tr('当前二维码 · 外观预览'), "sectionTitle"))
+        controls.setAutoFillBackground(False)
+        scroll.viewport().setAutoFillBackground(False)
+        settings_layout.addWidget(scroll, 1)
+        root.addWidget(settings_panel)
+        preview_panel, right = card()
+        right.addWidget(message(tr('预览'), "sectionTitle"))
         self.preview = QRPreview()
         right.addWidget(self.preview, 1)
         self.metrics = message()
         right.addWidget(self.metrics)
         self.feedback = message("", "warning")
         right.addWidget(self.feedback)
-        right.addWidget(message(tr('预览随窗口缩放。对比度指标是本程序的可读性提示，不是扫码认证；请用目标设备试扫，低亮度或旧设备优先选择黑白、大尺寸。')))
-        body.addLayout(right, 1)
-        root.addLayout(body, 1)
         actions = QHBoxLayout()
-        self.reset_button = QPushButton(tr('恢复默认'))
-        self.reset_button.clicked.connect(self.reset_defaults)
-        actions.addWidget(self.reset_button)
+        actions.setSpacing(10)
         actions.addStretch()
         self.cancel_button = QPushButton(tr('取消'))
         self.cancel_button.clicked.connect(self.reject)
@@ -112,7 +136,8 @@ class AppearanceDialog(QDialog):
         self.apply_button.setObjectName("primary")
         self.apply_button.clicked.connect(self.accept)
         actions.addWidget(self.apply_button)
-        root.addLayout(actions)
+        right.addLayout(actions)
+        root.addWidget(preview_panel, 1)
         self.presets.currentIndexChanged.connect(self.preset_changed)
         self.scale.valueChanged.connect(self.edited)
         self.quiet_zone.valueChanged.connect(self.edited)
@@ -158,7 +183,9 @@ class AppearanceDialog(QDialog):
 
     def update_feedback(self):
         preset = PRESETS.get(self.presets.currentData())
-        self.description.setText(preset.description if preset else tr('自定义颜色、尺寸和边框。设置以明暗差异为依据，不只依赖色相区别。'))
+        description = preset.description if preset else tr('自定义颜色、尺寸和边框。设置以明暗差异为依据，不只依赖色相区别。')
+        self.presets.setToolTip(description)
+        self.presets.setAccessibleDescription(description)
         # Show each selected colour even when the pair fails the contrast check.
         for field in (self.foreground, self.background):
             color = field.text().strip()
@@ -172,17 +199,19 @@ class AppearanceDialog(QDialog):
             style.validate()
             warnings = style.warnings()
             pixels = style.pixels_for(self.symbol_size)
-            self.metrics.setText(tr('导出 {p0} × {p1} px · 对比度 {p2:.2f}:1\n留白 {p3} 模块 · 方形模块', p0=pixels, p1=pixels, p2=style.contrast, p3=style.quiet_zone))
-            self.feedback.setText(tr('提示：') + join_text("\n", warnings) if warnings else tr('通过本程序的外观检查。请保留完整留白，避免缩印、模糊滤镜和低屏幕亮度。'))
+            self.metrics.setText(tr('{p0} × {p1} px · 对比度 {p2:.2f}:1', p0=pixels, p1=pixels, p2=style.contrast))
+            self.feedback.setText(join_text("\n", warnings) if warnings else "")
+            self.feedback.setVisible(bool(warnings))
             self.apply_button.setEnabled(True)
-            self.preview.empty_text = tr('先在工作台生成二维码\n再查看当前二维码的外观')
+            self.preview.empty_text = tr('生成二维码后预览')
             if self.matrix is not None:
                 self.preview.set_png(png_bytes(self.matrix, appearance=style), style.modules_for(self.symbol_size))
         except ValueError as exc:
             self.apply_button.setEnabled(False)
             self.metrics.setText(tr('当前设置无法应用'))
             self.feedback.setText(exception_text(exc))
-            self.preview.empty_text = tr('当前设置无法预览\n请调整设置或恢复默认')
+            self.feedback.setVisible(True)
+            self.preview.empty_text = tr('无法预览')
             self.preview.set_png(None)
 
     def accept(self):

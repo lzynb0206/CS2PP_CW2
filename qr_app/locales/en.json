@@ -264,5 +264,13 @@
   "图片解码": "Decode image",
   "解码说明": "Decoding help",
   "导入二维码图片后显示原文。": "Import a QR image to see its text.",
-  "原文": "Text"
+  "原文": "Text",
+  "外观设置": "Appearance settings",
+  "选择…": "Choose…",
+  "外边框": "Outer frame",
+  "大字模式": "Large text",
+  "预览": "Preview",
+  "{p0} × {p1} px · 对比度 {p2:.2f}:1": "{p0} × {p1} px · contrast {p2:.2f}:1",
+  "生成二维码后预览": "Generate a QR code to preview",
+  "无法预览": "Preview unavailable"
 }
