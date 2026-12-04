@@ -2,8 +2,8 @@
 
 import json
 from datetime import date
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
-from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QVBoxLayout
+from PySide6.QtCore import QAbstractTableModel, QEvent, QModelIndex, QTimer, Qt
+from PySide6.QtWidgets import QAbstractItemView, QFrame, QHeaderView, QVBoxLayout
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
@@ -65,44 +65,41 @@ class HistoryDialog(QDialog):
     def __init__(self, store: HistoryStore, parent=None):
         super().__init__(parent)
         self.store = store
-        self.setWindowTitle(tr('生成历史与使用统计'))
-        self.resize(1080, 720)
-        self.setMinimumSize(860, 620)
+        self.setWindowTitle(tr('历史与统计'))
+        self.resize(1080, 640)
+        self.setMinimumSize(860, 540)
         self.figure = Figure(figsize=(10, 4), facecolor="white", layout="constrained")
         self.canvas = FigureCanvasQTAgg(self.figure)
         root = QVBoxLayout(self)
-        root.setContentsMargins(24, 20, 24, 20)
-        root.setSpacing(14)
-        header = QHBoxLayout()
-        title = QLabel(tr('历史与统计'))
-        title.setObjectName("appTitle")
-        header.addWidget(title)
-        header.addStretch()
-        self.refresh_button = QPushButton(tr('刷新记录'))
+        root.setContentsMargins(20, 20, 20, 20)
+        panel = QFrame()
+        panel.setObjectName("panel")
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(16)
+        root.addWidget(panel)
+        self.tabs = QTabWidget()
+        self.tabs.setObjectName("detailsTabs")
+        self.refresh_button = QPushButton(tr('刷新'))
+        self.refresh_button.setObjectName("quiet")
+        self.refresh_button.setAccessibleName(tr('刷新记录'))
         self.refresh_button.clicked.connect(self.refresh)
-        header.addWidget(self.refresh_button)
-        root.addLayout(header)
-        self.summary_label = QLabel()
-        self.summary_label.setObjectName("historySummary")
-        root.addWidget(self.summary_label)
+        self.tabs.setCornerWidget(self.refresh_button, Qt.TopRightCorner)
         self.message = QLabel()
         self.message.setTextFormat(Qt.PlainText)
         self.message.setWordWrap(True)
-        self.message.setObjectName("muted")
-        root.addWidget(self.message)
-        self.tabs = QTabWidget()
+        self.message.setObjectName("warning")
+        self.message.hide()
+        layout.addWidget(self.message)
         charts = QWidget()
         charts_layout = QVBoxLayout(charts)
-        charts_layout.setContentsMargins(0, 12, 0, 0)
+        charts_layout.setContentsMargins(0, 16, 0, 0)
         charts_layout.addWidget(self.canvas, 1)
-        caption = QLabel(tr('左：各纠错等级次数（含失败）；Unresolved 为自动选择前失败、等级未确定的请求。右：每日成功与失败次数。'))
-        caption.setWordWrap(True)
-        caption.setObjectName("muted")
-        charts_layout.addWidget(caption)
         self.tabs.addTab(charts, tr('统计图'))
         records = QWidget()
         records_layout = QVBoxLayout(records)
-        records_layout.setContentsMargins(0, 12, 0, 0)
+        records_layout.setContentsMargins(0, 16, 0, 0)
+        records_layout.setSpacing(16)
         self.table = QTableView()
         self.table.setAccessibleName(tr('生成历史明细'))
         self.table.setAlternatingRowColors(True)
@@ -116,29 +113,39 @@ class HistoryDialog(QDialog):
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
         self.details.setMaximumHeight(130)
-        self.details.setPlaceholderText(tr('选择一条记录，查看完整输入、选项与失败原因。'))
+        self.details.setAccessibleName(tr('历史明细'))
+        self.details.hide()
         records_layout.addWidget(self.details)
-        self.tabs.addTab(records, tr('历史明细'))
-        root.addWidget(self.tabs, 1)
-        location = QLabel(tr('本地文件：{p0}\n每次生成会自动保存输入原文；清除工作台输入不会删除历史。', p0=store.path))
-        location.setTextFormat(Qt.PlainText)
-        location.setWordWrap(True)
-        location.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        location.setObjectName("muted")
-        root.addWidget(location)
+        self.tabs.addTab(records, tr('历史记录'))
+        layout.addWidget(self.tabs, 1)
         self.refresh()
         language.changed.connect(self.retranslate_details)
 
     def retranslate_details(self):
+        self._fit_column_headers()
         self.show_details(self.table.currentIndex(), QModelIndex())
+
+    def _fit_column_headers(self):
+        header = self.table.horizontalHeader()
+        for index, title in enumerate(HEADERS):
+            width = header.fontMetrics().horizontalAdvance(display(title)) + 32
+            if self.table.columnWidth(index) < width:
+                self.table.setColumnWidth(index, width)
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QEvent.FontChange, QEvent.ApplicationFontChange, QEvent.StyleChange) and hasattr(self, "table"):
+            QTimer.singleShot(0, self._fit_column_headers)
 
     def refresh(self):
         self.details.clear()
+        self.details.hide()
         try:
             frame = self.store.read()
         except HistoryError as exc:
-            self.summary_label.setText(tr('历史暂不可用'))
-            self.message.setText(exception_text(exc))
+            self.message.setText(tr('历史暂不可用'))
+            self.message.setToolTip(exception_text(exc))
+            self.message.show()
             previous = self.table.model()
             self.table.setModel(None)
             if previous is not None:
@@ -148,9 +155,9 @@ class HistoryDialog(QDialog):
             self.canvas.draw()
             return
         summary = summarize(frame)
-        self.summary_label.setText(tr('总请求  {p0}     /     成功  {p1}     /     失败  {p2}', p0=summary.total, p1=summary.succeeded, p2=summary.failed))
-        self.message.setText(tr('暂无记录。生成一次二维码后即可查看统计。') if frame.empty
-                             else tr('统计包含全部已保存请求；历史明细按最新记录优先显示。支持 L/M/Q/H，未确定等级单列。'))
+        self.message.clear()
+        self.message.setToolTip('')
+        self.message.hide()
         previous = self.table.model()
         model = HistoryTableModel(frame, self.table)
         self.table.setModel(model)
@@ -159,6 +166,7 @@ class HistoryDialog(QDialog):
         self.table.selectionModel().currentRowChanged.connect(self.show_details)
         for index, width in enumerate([165, 65, 210, 55, 80, 55, 85, 220, 220, 260]):
             self.table.setColumnWidth(index, width)
+        self._fit_column_headers()
         self._draw_charts(summary)
 
     def show_details(self, current, previous):
@@ -167,6 +175,10 @@ class HistoryDialog(QDialog):
             self.details.setPlainText(join_text("\n", (tr("{heading}{colon}{value}", heading=heading, colon=tr("："),
                 value=history_error_text(row[column], language.code) if column == "error" else row[column])
                 for heading, column in zip(HEADERS, DISPLAY_COLUMNS))))
+            self.details.show()
+        else:
+            self.details.clear()
+            self.details.hide()
 
     def _draw_charts(self, summary):
         self.figure.clear()
