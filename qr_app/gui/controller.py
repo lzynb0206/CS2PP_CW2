@@ -85,7 +85,10 @@ class WorkbenchController(QObject):
         self.window.spec_help.setAccessibleDescription(explanation)
         preset = next((item.name for item in PRESETS.values() if item.appearance == self.appearance), tr('自定义'))
         pixels = self.appearance.pixels_for(spec.size)
-        self.window.appearance_summary.setText(tr('{p0} · 导出 {p1} × {p2} px · 留白 {p3} 模块 · 对比度 {p4:.2f}:1', p0=preset, p1=pixels, p2=pixels, p3=self.appearance.quiet_zone, p4=self.appearance.contrast))
+        self.window.appearance_summary.setText(preset)
+        self.window.export_summary.setText(tr('导出 {p0} × {p1} px', p0=pixels, p1=pixels))
+        self.window.quiet_summary.setText(tr('留白 {p0} 模块', p0=self.appearance.quiet_zone))
+        self.window.contrast_summary.setText(tr('对比度 {p0:.2f}:1', p0=self.appearance.contrast))
 
     @Slot()
     def spec_changed(self):
@@ -119,7 +122,8 @@ class WorkbenchController(QObject):
         self.window.trace.clear()
         self.window.matrix_view.clear()
         self.window.mask_scores.clear()
-        self.window.specification.setText(tr('VERSION / ECC / MASK 待生成'))
+        self.window.specification.setText(tr('待生成'))
+        self.window.specification.setToolTip('')
         self.window.save_image_button.setEnabled(False)
         self.window.save_log_button.setEnabled(False)
         self.window.save_action.setEnabled(False)
@@ -151,7 +155,8 @@ class WorkbenchController(QObject):
             if self.outcome.qr is not None:
                 qr = self.outcome.qr
                 self.window.mask_scores.set_result(qr, self.window.mask_selector.currentData() is None)
-                self.window.specification.setText(f"VERSION {qr.version}   /   ECC {qr.ecc_level}   /   MASK {qr.mask}")
+                self.window.specification.setText(f"V{qr.version} / {qr.ecc_level} / MASK {qr.mask}")
+                self.window.specification.setToolTip(f"VERSION {qr.version} / ECC {qr.ecc_level} / MASK {qr.mask}")
             if not self.outcome.successful:
                 self.window.result_badge.setText(tr('生成失败'))
                 self.window.set_status(tr('生成失败 · {p0}', p0=self.outcome.error), error=True)
@@ -163,7 +168,7 @@ class WorkbenchController(QObject):
             self.window.save_action.setEnabled(True)
             self.window.large_preview_button.setEnabled(True)
             self.window.result_badge.setText(tr('生成成功'))
-            self.window.set_status(tr('生成成功 · V{p0}/{p1}，容量 {p2} 字节；掩码 {p3}，总罚分 {p4}。', p0=qr.version, p1=qr.ecc_level, p2=qr.specification.capacity, p3=qr.mask, p4=qr.mask_scores[qr.mask].total))
+            self.window.set_status(tr('生成成功    ·    容量 {p0} 字节    ·    总罚分 {p1}', p0=qr.specification.capacity, p1=qr.mask_scores[qr.mask].total))
             if self.appearance.warnings():
                 self.window.set_status(tr('生成成功 · ') + join_text(" ", self.appearance.warnings()))
             self.update_history()

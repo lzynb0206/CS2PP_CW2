@@ -280,6 +280,11 @@
   "文字按 ISO-8859-1 转为字节，再用 Byte Mode 编码成二维码；矩阵中 0 为浅色、1 为深色。\n支持 Version 1/2、L/M/Q/H 纠错，可恢复部分损坏；纠错不等于加密。": "Text becomes ISO-8859-1 bytes and is encoded in Byte mode. Matrix values 0 and 1 represent light and dark modules.\nSupports Version 1/2 and L/M/Q/H error correction to recover some damage. Error correction is not encryption.",
   "输入处理": "Input handling",
   "空输入、超出容量或不支持的字符会报错；空格和换行原样保留。\n输入与日志只作为文本显示。修改输入或编码参数后需重新生成。": "Empty input, unsupported characters and excess length produce errors. Spaces and line breaks are preserved.\nInput and logs are displayed as plain text. Generate again after changing the input or encoding settings.",
-  "隐私与安全": "Privacy and security",
-  "数据在本机处理；生成历史会在本地保存输入原文，清除输入不会删除历史。\n分享二维码或日志前请检查敏感内容；扫码时先核对网址，谨防钓鱼链接。": "Processing is local. History stores your original input on this computer; clearing the input does not delete history.\nCheck for sensitive content before sharing codes or logs. Check scanned URLs for phishing links."
+  "待生成": "Not generated",
+  "二维码版本、纠错等级与掩码": "QR version, error correction level and mask",
+  "放大": "Enlarge",
+  "导出 {p0} × {p1} px": "Export {p0} × {p1} px",
+  "留白 {p0} 模块": "Quiet zone {p0} modules",
+  "对比度 {p0:.2f}:1": "Contrast {p0:.2f}:1",
+  "生成成功    ·    容量 {p0} 字节    ·    总罚分 {p1}": "Generated    ·    Capacity {p0} bytes    ·    Penalty {p1}"
 }
