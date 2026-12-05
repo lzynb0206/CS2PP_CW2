@@ -187,8 +187,6 @@
   "{p0}采用掩码 {p1}（{p2} 分）；最低罚分：掩码 {p3}（{p4} 分）。同分取较小编号。": "{p0} mask {p1} ({p2} points); lowest penalty: mask {p3} ({p4} points). Ties use the lower mask number.",
   "采用": "Selected",
   "最低": "Lowest",
-  "八种掩码 · 四项罚分对比": "Eight masks · four penalty scores",
-  "N1：同色连续；N2：同色方块；N3：类似定位图案；N4：深浅比例。\n评分包括格式位；仅数据和纠错模块参与掩码翻转。罚分较低不代表任何设备都能扫描。": "N1: uniform runs; N2: uniform squares; N3: finder-like patterns; N4: dark/light balance.\nScoring includes format bits; only data and ECC modules are masked. Lower penalties do not guarantee scanning on every device.",
   "二维码预览": "QR preview",
   "等待生成二维码\n输入文字后点击「生成二维码」": "Waiting for a QR code\nEnter text and click Generate QR code",
   "输入内容": "Input",
@@ -281,5 +279,6 @@
   "留白 {p0} 模块": "Quiet zone {p0} modules",
   "对比度 {p0:.2f}:1": "Contrast {p0:.2f}:1",
   "生成成功    ·    容量 {p0} 字节    ·    总罚分 {p1}": "Generated    ·    Capacity {p0} bytes    ·    Penalty {p1}",
-  "输入文字，点击「生成二维码」，再保存 PNG；载入样例会直接生成。\n「图片解码」可从二维码图片恢复原文。": "Enter text, generate a QR code, then save the PNG. Loading a sample generates its code immediately.\nUse Decode image to recover text from a QR image."
+  "输入文字，点击「生成二维码」，再保存 PNG；载入样例会直接生成。\n「图片解码」可从二维码图片恢复原文。": "Enter text, generate a QR code, then save the PNG. Loading a sample generates its code immediately.\nUse Decode image to recover text from a QR image.",
+  "N1：同色连续；N2：同色方块；N3：类似定位图案；N4：深浅比例。": "N1: uniform runs; N2: uniform squares; N3: finder-like patterns; N4: dark/light balance."
 }
