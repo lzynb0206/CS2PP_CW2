@@ -10,7 +10,7 @@ from qr_app.services.decoding import decode_file
 from qr_app.services.files import write_bytes
 from qr_app.gui.localization import (
     QDialog, QFileDialog, QLabel, QPlainTextEdit, QPushButton,
-    QTabWidget, QWidget, language,
+    QTabWidget, QWidget,
 )
 from qr_app.i18n import message as tr
 
@@ -20,9 +20,9 @@ def choose_image_path(parent):
     return Path(path) if path else None
 
 
-def choose_text_path(parent, trace=False):
-    path, _ = QFileDialog.getSaveFileName(parent, tr('保存解码日志') if trace else tr('保存解码原文'),
-                                         "decode_log.txt" if trace else "decoded.txt", tr('文本文件 (*.txt)'))
+def choose_text_path(parent):
+    path, _ = QFileDialog.getSaveFileName(parent, tr('保存解码原文'),
+                                         "decoded.txt", tr('文本文件 (*.txt)'))
     return Path(path) if path else None
 
 
@@ -135,10 +135,8 @@ class DecodeDialog(QDialog):
         self.copy_button = QPushButton(tr('复制原文'))
         self.copy_button.clicked.connect(self.copy_text)
         self.save_button = QPushButton(tr('保存原文'))
-        self.save_button.clicked.connect(lambda: self.save(False))
-        self.log_button = QPushButton(tr('导出日志'))
-        self.log_button.clicked.connect(lambda: self.save(True))
-        for button in (self.copy_button, self.save_button, self.log_button):
+        self.save_button.clicked.connect(self.save)
+        for button in (self.copy_button, self.save_button):
             button.setEnabled(False)
             footer.addWidget(button)
         footer.addStretch()
@@ -164,14 +162,13 @@ class DecodeDialog(QDialog):
             widget.clear()
         self.preview.clear()
         self.preview.setText(tr('正在读取图片…'))
-        for button in (self.copy_button, self.save_button, self.log_button):
+        for button in (self.copy_button, self.save_button):
             button.setEnabled(False)
         self.path_label.setText(Path(path).name)
         self.path_label.setToolTip(str(path))
         self.outcome = decode_file(path)
         outcome = self.outcome
         self.trace.setPlainText(outcome.log.message())
-        self.log_button.setEnabled(True)
         if outcome.thumbnail is not None:
             self.preview.setPixmap(QPixmap.fromImage(outcome.thumbnail))
         else:
@@ -193,13 +190,13 @@ class DecodeDialog(QDialog):
             # QPlainTextEdit normalizes NBSP/newline display; use the original result.
             QApplication.clipboard().setText(self.outcome.result.text)
 
-    def save(self, trace=False):
-        if self.outcome is None or (not trace and not self.outcome.successful):
+    def save(self):
+        if self.outcome is None or not self.outcome.successful:
             return
-        path = choose_text_path(self, trace)
+        path = choose_text_path(self)
         if path is None:
             return
-        content = self.outcome.log.text(language.code) if trace else self.outcome.result.text
+        content = self.outcome.result.text
         try:
             write_bytes(path, content.encode("utf-8"))
         except OSError as exc:

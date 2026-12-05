@@ -10,9 +10,9 @@ from qr_app.gui.dialogs import InformationDialog, choose_export_path
 from qr_app.gui.history import HistoryDialog
 from qr_app.gui.appearance import AppearanceDialog, LargePreviewDialog
 from qr_app.core.appearance import Appearance, PRESETS
-from qr_app.services.files import export_image, export_log
+from qr_app.services.files import export_image
 from qr_app.services.generation import generate
-from qr_app.gui.localization import QMessageBox, language
+from qr_app.gui.localization import QMessageBox
 from qr_app.i18n import join_text, message as tr
 
 
@@ -36,7 +36,6 @@ class WorkbenchController(QObject):
         window.load_sample_button.clicked.connect(self.load_sample)
         window.text_input.textChanged.connect(self.input_changed)
         window.save_image_button.clicked.connect(self.save_image)
-        window.save_log_button.clicked.connect(self.save_log)
         window.history_button.clicked.connect(self.show_history)
         window.appearance_button.clicked.connect(self.show_appearance)
         window.large_preview_button.clicked.connect(self.show_large_preview)
@@ -125,7 +124,6 @@ class WorkbenchController(QObject):
         self.window.specification.setText(tr('待生成'))
         self.window.specification.setToolTip('')
         self.window.save_image_button.setEnabled(False)
-        self.window.save_log_button.setEnabled(False)
         self.window.save_action.setEnabled(False)
         self.window.large_preview_button.setEnabled(False)
         self.window.result_badge.setText(tr('等待生成'))
@@ -151,7 +149,6 @@ class WorkbenchController(QObject):
                                     version=self.window.version_selector.currentData(),
                                     ecc_level=self.window.ecc_selector.currentData())
             self.window.trace.setPlainText(self.outcome.log.message())
-            self.window.save_log_button.setEnabled(True)
             if self.outcome.qr is not None:
                 qr = self.outcome.qr
                 self.window.mask_scores.set_result(qr, self.window.mask_selector.currentData() is None)
@@ -253,23 +250,13 @@ class WorkbenchController(QObject):
 
     @Slot()
     def save_image(self):
-        self._save(image=True)
-
-    @Slot()
-    def save_log(self):
-        self._save(image=False)
-
-    def _save(self, image: bool):
-        if self.outcome is None or (image and not self.outcome.successful):
+        if self.outcome is None or not self.outcome.successful:
             return
-        path = choose_export_path(self.window, image)
+        path = choose_export_path(self.window)
         if path is None:
             return
         try:
-            if image:
-                export_image(self.outcome, path)
-            else:
-                export_log(self.outcome, path, language=language.code)
+            export_image(self.outcome, path)
         except (OSError, ValueError) as exc:
             self.window.set_status(tr('保存失败 · {p0}', p0=exc), error=True)
             QMessageBox.warning(self.window, tr('保存失败'), tr('无法保存文件，请检查路径和写入权限。\n{p0}', p0=exc))

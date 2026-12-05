@@ -8,7 +8,7 @@ from qr_app.gui.localization import QDialog, QFileDialog, QLabel, QPushButton, Q
 from qr_app.i18n import message as tr
 
 INFORMATION_SECTIONS = (
-    (tr('使用方法'), tr('输入文字，点击「生成二维码」，再保存 PNG 或日志；载入样例会直接生成。\n「图片解码」可从二维码图片恢复原文。')),
+    (tr('使用方法'), tr('输入文字，点击「生成二维码」，再保存 PNG；载入样例会直接生成。\n「图片解码」可从二维码图片恢复原文。')),
     (tr('数据表示'), tr('文字按 ISO-8859-1 转为字节，再用 Byte Mode 编码成二维码；矩阵中 0 为浅色、1 为深色。\n支持 Version 1/2、L/M/Q/H 纠错，可恢复部分损坏；纠错不等于加密。')),
     (tr('输入处理'), tr('空输入、超出容量或不支持的字符会报错；空格和换行原样保留。\n输入与日志只作为文本显示。修改输入或编码参数后需重新生成。')),
 )
@@ -64,14 +64,14 @@ class InformationDialog(QDialog):
         layout.addLayout(buttons)
 
 
-def choose_export_path(parent, image: bool) -> Path | None:
+def choose_export_path(parent) -> Path | None:
     """Qt supplies suffix handling and an overwrite confirmation before accepting."""
-    dialog = QFileDialog(parent, tr('保存二维码图片') if image else tr('保存编码日志'))
+    dialog = QFileDialog(parent, tr('保存二维码图片'))
     dialog.setAcceptMode(QFileDialog.AcceptSave)
     dialog.setFileMode(QFileDialog.AnyFile)
-    dialog.setNameFilter(tr('PNG 图片 (*.png)') if image else tr('文本日志 (*.txt)'))
-    dialog.setDefaultSuffix("png" if image else "txt")
-    dialog.selectFile("qr.png" if image else "qr_log.txt")
+    dialog.setNameFilter(tr('PNG 图片 (*.png)'))
+    dialog.setDefaultSuffix("png")
+    dialog.selectFile("qr.png")
     if dialog.exec() != QDialog.Accepted:
         return None
     return Path(dialog.selectedFiles()[0])
