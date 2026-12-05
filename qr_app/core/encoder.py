@@ -11,6 +11,7 @@ import numpy as np
 from qr_app.core.masking import MaskScore, apply_mask, best_mask, mask_pattern, score_matrix
 from qr_app.core.specification import QRInputError, QRSpecification, specification, select_specification, candidates as specification_candidates
 from qr_app.core.codewords import encode_blocks
+from qr_app.core.steps import EncodingStep
 from qr_app.i18n import message as tr, exception_text, join_text, render
 
 DEMO_TEXTS = (
@@ -27,6 +28,7 @@ class EncodingLog:
     """Collect annotated steps, including partial work before a failure."""
 
     entries: list[str] = field(default_factory=list)
+    steps: list[EncodingStep] = field(default_factory=list)
 
     def add(self, label: str, value: object) -> None:
         self.entries.append(tr("[{label}]\n{value}", label=label, value=value))
@@ -176,6 +178,12 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
         payload_bits = "".join(f"{byte:08b}" for byte in payload)
         log.add("Payload bits", payload_bits)
         spec = select_specification(len(payload), version, ecc_level)
+        # Capture actual stage values for the visual walkthrough, without
+        # parsing log text or running a second generation/history request.
+        log.steps.append(EncodingStep(
+            "bytes", tr('文字转字节'),
+            tr('按 ISO-8859-1 编码，共 {count} 字节；每格显示十六进制值和对应的 8 位二进制。', count=len(payload)),
+            "bytes", values=tuple(payload)))
         log.add("Selected specification", spec.describe())
         log.add("Selection policy", "Smallest allowed version, then lowest fitting ECC (L, M, Q, H); manual choices are preserved.")
         log.add("Remaining byte capacity", spec.capacity - len(payload))
@@ -196,10 +204,22 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
         log.add("Alternating pad codewords", padding)
         log.add(f"{spec.data_codewords} data codewords (decimal)", list(data))
         log.add(f"{spec.data_codewords} data codewords (binary)", " ".join(f"{b:08b}" for b in data))
+        log.steps.append(EncodingStep(
+            "bits", tr('组装数据位'),
+            tr('依次加入模式 0100、8 位长度、原文和补齐位，得到 {count} 个数据码字；每行 16 位。', count=spec.data_codewords),
+            "bits", values=tuple(int(bit) for byte in data for bit in f"{byte:08b}"),
+            groups=((tr('模式'), 4), (tr('长度'), 8), (tr('原文'), len(payload_bits)),
+                    (tr('终止 / 对齐'), len(terminator) + len(alignment)), (tr('填充'), len(padding) * 8))))
         complete, data_blocks, ecc_blocks = encode_blocks(bytes(data), spec)
         for index, (block, ecc_block) in enumerate(zip(data_blocks, ecc_blocks, strict=True)):
             log.add(f"Reed-Solomon block {index} (data / ECC)", f"{list(block)} / {list(ecc_block)}")
         ecc = b"".join(ecc_blocks)
+        log.steps.append(EncodingStep(
+            "ecc", tr('生成纠错码'),
+            tr('Reed–Solomon 为 {data} 个数据码字生成 {ecc} 个纠错码字；每格为一个字节的十六进制值。',
+               data=spec.data_codewords, ecc=spec.ecc_codewords),
+            "codewords", values=tuple(complete),
+            groups=((tr('数据'), spec.data_codewords), (tr('纠错'), spec.ecc_codewords))))
         log.add(f"{spec.ecc_codewords} Reed-Solomon ECC codewords (decimal; block order)", list(ecc))
         message = "".join(f"{byte:08b}" for byte in complete)
         log.add(f"Final {spec.total_codewords} codewords / {len(message)} bits (interleaved data then ECC)", message)
@@ -211,9 +231,22 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
             raise RuntimeError("Internal QR layout does not match the codewords plus remainder bits.")
         log.add("Reserved modules (1 = fixed/format; not masked)", matrix_text(reserved))
         log.add("Layout", f"{spec.size} x {spec.size}; alignment center: {'(18, 18)' if spec.version == 2 else 'none'}; dark module row {spec.size - 8}, col 8")
+        format_cells = np.zeros_like(reserved)
+        for copy in format_positions(spec.version):
+            for row, col in copy:
+                format_cells[row, col] = True
+        log.steps.append(EncodingStep(
+            "patterns", tr('绘制固定图案'),
+            tr('V1 包含三个定位图案、分隔区、时序图案和深色模块；灰格等待数据或格式信息。') if spec.version == 1 else
+            tr('V2 还在右下方加入校正图案；灰格等待数据或格式信息。'),
+            "matrix", matrix=matrix, pending=(~reserved | format_cells)))
         for (row, col), bit in zip(positions, message, strict=True):
             matrix[row, col] = int(bit)
         log.add("Before data masking (format cells still zero)", matrix_text(matrix))
+        log.steps.append(EncodingStep(
+            "placement", tr('填入数据与纠错位'),
+            tr('从右下角沿双列折返填入 {count} 位，跳过固定图案；箭头标出开头的填充方向。', count=len(message)),
+            "matrix", matrix=matrix, pending=format_cells, path=tuple(positions[:24])))
         candidates, scores = [], []
         for candidate_mask in range(8):
             candidate = apply_mask(matrix, reserved, candidate_mask)
@@ -225,6 +258,16 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
             scores.append(score_matrix(candidate, candidate_mask))
         best = best_mask(scores)
         selected = best if mask is None else mask
+        log.steps.append(EncodingStep(
+            "masks", tr('比较八种掩码'),
+            tr('候选图案包含格式信息；四项罚分相加，自动选择最低分。当前采用 {selected}，最低分为 {best}。', selected=selected, best=best)
+            if mask is None else tr('候选图案包含格式信息；当前手动采用 {selected}，最低分为 {best}，保留手动选择。', selected=selected, best=best),
+            "masks", candidates=tuple(candidates), scores=tuple(scores), selected=selected, best=best))
+        log.steps.append(EncodingStep(
+            "mask", tr('应用所选掩码'),
+            tr('应用掩码 {mask}，只翻转数据、纠错与余数位；小圆点标出翻转位置，固定图案不变。', mask=selected),
+            "matrix", matrix=apply_mask(matrix, reserved, selected), pending=format_cells,
+            highlighted=mask_pattern(matrix.shape, selected) & ~reserved))
         log.add("All mask penalties (format bits included)",
                 "Mask | N1 runs | N2 squares | N3 finder-like | N4 balance | Total\n" +
                 "\n".join(f"{s.mask:4} | {s.n1:7} | {s.n2:10} | {s.n3:14} | {s.n4:10} | {s.total}"
@@ -239,6 +282,11 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
         information = format_bits(spec.ecc_level, selected)
         log.add("Computed format bits, most significant first", f"{information:015b}")
         log.add("Final QR matrix: 0 white, 1 black", matrix_text(matrix))
+        log.steps.append(EncodingStep(
+            "final", tr('完成二维码'),
+            tr('写入纠错等级与掩码的格式信息，保留四模块留白，得到 V{version} / {ecc} / 掩码 {mask}。',
+               version=spec.version, ecc=spec.ecc_level, mask=selected),
+            "matrix", matrix=matrix))
         log.add("Result", "SUCCESS")
         return QRResult(matrix, bytes(data), ecc, log, selected, best, tuple(scores), spec, complete)
     except QRInputError as exc:

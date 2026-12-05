@@ -121,6 +121,7 @@ class WorkbenchController(QObject):
         self.window.trace.clear()
         self.window.matrix_view.clear()
         self.window.mask_scores.clear()
+        self.window.process.clear()
         self.window.specification.setText(tr('待生成'))
         self.window.specification.setToolTip('')
         self.window.save_image_button.setEnabled(False)
@@ -149,6 +150,7 @@ class WorkbenchController(QObject):
                                     version=self.window.version_selector.currentData(),
                                     ecc_level=self.window.ecc_selector.currentData())
             self.window.trace.setPlainText(self.outcome.log.message())
+            self.window.process.set_steps(self.outcome.log.steps, self.outcome.error)
             if self.outcome.qr is not None:
                 qr = self.outcome.qr
                 self.window.mask_scores.set_result(qr, self.window.mask_selector.currentData() is None)

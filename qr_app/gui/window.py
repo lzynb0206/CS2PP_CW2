@@ -8,6 +8,7 @@ from qr_app.core.encoder import DEMO_TEXTS
 from qr_app.gui.controller import WorkbenchController
 from qr_app.gui.preview import QRPreview
 from qr_app.gui.masks import MaskScoresWidget
+from qr_app.gui.process import EncodingProcessWidget
 from qr_app.services.history import HistoryStore
 from qr_app.gui.localization import (
     QAction, QComboBox, QLabel, QMainWindow, QPlainTextEdit,
@@ -264,13 +265,8 @@ class MainWindow(QMainWindow):
         self.tabs = QTabWidget()
         self.tabs.setObjectName("detailsTabs")
         self.tabs.tabBar().setExpanding(False)
-        title_corner = QWidget()
-        title_layout = QHBoxLayout(title_corner)
-        title_layout.setContentsMargins(0, 0, 24, 0)
         details_title = label(tr('编码详情'), "sectionTitle")
-        details_title.setMinimumHeight(38)
-        title_layout.addWidget(details_title)
-        self.tabs.setCornerWidget(title_corner, Qt.TopLeftCorner)
+        log_layout.addWidget(details_title)
         self.trace = QPlainTextEdit()
         self.trace.setReadOnly(True)
         self.trace.setPlaceholderText(tr('生成后在此显示数据编码、纠错码、掩码和每一步矩阵。'))
@@ -292,6 +288,9 @@ class MainWindow(QMainWindow):
             self.tabs.addTab(page, title)
         self.mask_scores = MaskScoresWidget()
         self.tabs.addTab(self.mask_scores, tr('掩码评分'))
+        self.process = EncodingProcessWidget()
+        self.tabs.addTab(self.process, tr('生成过程'))
+        self.tabs.setCurrentWidget(self.process)
         log_layout.addWidget(self.tabs)
         output_splitter.addWidget(log_panel)
         # Give the QR and encoding details independent full-height columns.
