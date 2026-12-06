@@ -56,9 +56,12 @@ def run_demos(directory: Path, history: HistoryStore, mask: int | None = None,
                            version=version, ecc_level=ecc_level)
         if outcome.history_error:
             print(f"History not saved: {outcome.history_error}", file=sys.stderr)
-        export_log(outcome, directory / f"demo_{index}.txt")
+        image_path = directory / f"demo_{index}.png"
         if outcome.successful:
-            export_image(outcome, directory / f"demo_{index}.png")
+            export_image(outcome, image_path)
+        else:
+            image_path.unlink(missing_ok=True)
+        export_log(outcome, directory / f"demo_{index}.txt")
         status = "SUCCESS" if outcome.successful else f"FAILED: {outcome.error}"
         print(f"demo_{index}: {status}")
     return 0

@@ -9,10 +9,12 @@ from contextlib import contextmanager
 import csv
 from dataclasses import dataclass
 from datetime import datetime
+import errno
 import json
 import os
 from pathlib import Path
 import re
+import time
 from uuid import UUID, uuid4
 import pandas as pd
 
@@ -33,15 +35,20 @@ def _writer_lock(path: Path):
     with path.with_suffix(path.suffix + ".lock").open("a+b") as stream:
         if os.name == "nt":
             import msvcrt
-            stream.seek(0, os.SEEK_END)
-            if stream.tell() == 0:
-                stream.write(b"0")
-                stream.flush()
+            # Windows can lock byte zero of an empty file. Existing nonempty
+            # lock files use the same offset, so both formats interoperate.
             stream.seek(0)
-            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            while True:
+                try:
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError as exc:
+                    if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK):
+                        raise
+                    time.sleep(0.05)
         else:
             import fcntl
-            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
         try:
             yield
         finally:

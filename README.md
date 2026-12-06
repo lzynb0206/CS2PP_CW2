@@ -149,7 +149,7 @@ The [Information window](evidence/screenshots/information-en.png) explains input
 
 [select_specification](qr_app/core/specification.py#L77) limits versions; [generate_qr](qr_app/core/encoder.py#L148) limits text to ISO-8859-1. [decode_pixels](qr_app/core/detection.py#L117) assumes one well-formed symbol; camera perspective and arbitrary rotations are unsupported. [Appearance.validate](qr_app/core/appearance.py#L49) checks colours and geometry, not device scan certification. Step-image export is absent.
 
-[HistoryStore.record](qr_app/services/history.py#L100) saves raw text, including failed attempts, in unencrypted `data/generation_history.csv` by default (`--history-file` overrides). The application does not upload or synchronise it. Clearing input does not erase records: close the application and delete this file to clear them. Avoid sensitive inputs; treat CSV text as text when using spreadsheets. [HistoryStore.read](qr_app/services/history.py#L59) loads all rows, limiting scalability. QR links are not checked for phishing; verify destinations before opening them.
+[HistoryStore.record](qr_app/services/history.py#L107) saves raw text, including failed attempts, in unencrypted `data/generation_history.csv` by default (`--history-file` overrides). The application does not upload or synchronise it. Clearing input does not erase records: close the application and delete this file to clear them. Avoid sensitive inputs; treat CSV text as text when using spreadsheets. [HistoryStore.read](qr_app/services/history.py#L66) loads all rows, limiting scalability. QR links are not checked for phishing; verify destinations before opening them.
 
 ## Reflection and submission links
 
@@ -157,7 +157,9 @@ Group reflection: ______ (`group_reflection.md`, 300-word limit).
 
 Individual reflections: ______ (each `individual_<eight-digit-ID>.md`, 400-word limit; or a permitted private-repository link).
 
-Tests / successful GitLab CI / branch merges / lab and phone demonstrations: ______. These remain unsubmitted; local checks do not replace them.
+Run `python -m unittest` to check [concurrent history writes and repeated demo runs](tests/test_history_and_demos.py).
+
+Successful GitLab CI / branch merges / lab and phone demonstrations: ______.
 
 ## References
 
