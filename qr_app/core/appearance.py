@@ -3,12 +3,11 @@
 from dataclasses import asdict, dataclass
 import re
 
-from qr_app.i18n import message as tr
 
 
 def rgb(hex_color: str) -> tuple[int, int, int]:
     if not isinstance(hex_color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", hex_color):
-        raise ValueError(tr('颜色需要使用 #RRGGBB 格式，例如 #000000。'))
+        raise ValueError('Use #RRGGBB for colours, for example #000000.')
     return tuple(int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
 
 
@@ -50,27 +49,27 @@ class Appearance:
     def validate(self) -> None:
         foreground, background = luminance(self.foreground), luminance(self.background)
         if foreground >= background:
-            raise ValueError(tr('反色或同色会降低扫描可靠性；请使用深色模块、浅色背景。'))
+            raise ValueError('Inverted or identical colours reduce scan reliability. Use dark modules on a light background.')
         if self.contrast < 4.5:
-            raise ValueError(tr('对比度过低（{p0:.2f}:1）；请加深模块或调亮背景，达到本程序的 4.5:1 下限。', p0=self.contrast))
+            raise ValueError(f"Contrast is too low ({self.contrast:.2f}:1). Darken the modules or lighten the background to meet the app's 4.5:1 minimum.")
         if type(self.scale) is not int or not 4 <= self.scale <= 64:
-            raise ValueError(tr('导出尺寸应为每模块 4–64 像素。'))
+            raise ValueError('Export resolution must be 4–64 pixels per module.')
         if type(self.quiet_zone) is not int or not 4 <= self.quiet_zone <= 12:
-            raise ValueError(tr('二维码四周必须保留 4–12 个模块的空白边界。'))
+            raise ValueError('Keep a quiet zone of 4–12 modules on every side.')
         if type(self.frame) is not bool:
-            raise ValueError(tr('外边框选项必须为布尔值。'))
+            raise ValueError('The outer frame setting must be a boolean.')
 
     def warnings(self) -> list[str]:
         self.validate()
         messages = []
         if self.contrast < 7:
-            messages.append(tr('对比度低于 7:1，低屏幕亮度、视力较弱或旧扫码器场景建议改用黑白高对比度。'))
+            messages.append('Contrast is below 7:1. Choose black and white for dim screens, low vision or older scanners.')
         if luminance(self.background) < 0.75:
-            messages.append(tr('背景偏暗，降低屏幕亮度或打印后可能难以扫描，建议使用白色背景。'))
+            messages.append('The background is dark and may be difficult to scan in low light or in print. A white background is recommended.')
         if self.scale < 8:
-            messages.append(tr('导出图片较小，远距离、旧设备或缩印时可能扫描失败，建议增大尺寸。'))
+            messages.append('The exported image is small. Increase its size for scanning at a distance, on older devices or after printing at reduced size.')
         if self.frame:
-            messages.append(tr('边框位于留白之外；裁切、截图或排版时请保留完整边界。'))
+            messages.append('The frame is outside the quiet zone. Keep the entire border when cropping, capturing or arranging the image.')
         return messages
 
     def options(self) -> dict:
@@ -85,8 +84,8 @@ class Preset:
 
 
 PRESETS = {
-    "standard": Preset(tr('黑白高对比度'), tr('黑色方形模块、白色背景。以明暗区分，不依赖辨色；优先用于旧设备、低亮度屏幕和一般扫描。'), Appearance()),
-    "large": Preset(tr('大尺寸 · 宽留白'), tr('黑白配色、每模块 32 像素、6 模块留白。适合需要更大图片或更清晰边界的场景；屏幕上可配合「放大预览」。'), Appearance(scale=32, quiet_zone=6)),
-    "warm": Preset(tr('浅暖底 · 深灰'), tr('浅暖背景搭配深灰模块，减少纯白观感，仍以明暗区分。实际舒适度因人而异，低亮度或旧设备优先使用黑白。'), Appearance("#202020", "#fff8e7", 24, 6)),
-    "navy": Preset(tr('深蓝 · 白底'), tr('深蓝模块与白色背景保持较大亮度差，不依赖红绿区别。使用前仍应在目标设备上试扫。'), Appearance("#142b49", "#ffffff", 24)),
+    "standard": Preset('High-contrast black & white', 'Black square modules on white. Uses brightness rather than colour differences; recommended for older devices, dim screens and general scanning.', Appearance()),
+    "large": Preset('Large · wide quiet zone', 'Black and white, 32 pixels per module and a 6-module quiet zone. For larger images and clearer borders; use Enlarge preview on screen.', Appearance(scale=32, quiet_zone=6)),
+    "warm": Preset('Warm background · dark grey', 'Dark grey modules on a light warm background reduce the pure-white appearance. Comfort varies; prefer black and white in low light or on older devices.', Appearance("#202020", "#fff8e7", 24, 6)),
+    "navy": Preset('Navy · white background', 'Navy modules on white provide a large brightness difference without relying on red/green discrimination. Test on the target device before use.', Appearance("#142b49", "#ffffff", 24)),
 }

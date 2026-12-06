@@ -7,8 +7,8 @@ from pathlib import Path
 import re
 import sys
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QColor, QFont, QPalette
+from PyQt5.QtCore import QLocale, Qt
+from PyQt5.QtGui import QColor, QPalette
 from PyQt5.QtWidgets import QApplication
 
 from qr_app import __version__
@@ -37,7 +37,9 @@ def apply_theme(app: QApplication, large_text: bool = False) -> None:
     palette.setColor(QPalette.Disabled, QPalette.Text, QColor("#aaaaaa"))
     palette.setColor(QPalette.Disabled, QPalette.ButtonText, QColor("#aaaaaa"))
     app.setPalette(palette)
-    app.setFont(QFont("PingFang SC" if sys.platform == "darwin" else "Microsoft YaHei", 14 if large_text else 11))
+    font = app.font()
+    font.setPointSize(14 if large_text else 11)
+    app.setFont(font)
     stylesheet = (Path(__file__).parent / "resources" / "theme.qss").read_text(encoding="utf-8")
     if large_text:
         stylesheet = re.sub(r"font-size: (\d+)px", lambda match: f"font-size: {round(int(match[1]) * 1.25)}px", stylesheet)
@@ -48,6 +50,7 @@ def run_desktop(history_store=None, mask=None, version=None, ecc_level=None) -> 
     # Qt 5 requires these before creating QApplication for sharp HiDPI output.
     QApplication.setAttribute(Qt.AA_EnableHighDpiScaling)
     QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps)
+    QLocale.setDefault(QLocale(QLocale.English))
     app = QApplication([sys.argv[0]])
     app.setApplicationName("QR Workbench")
     app.setApplicationVersion(__version__)

@@ -3,34 +3,26 @@
 import json
 from datetime import date
 from PyQt5.QtCore import QAbstractTableModel, QEvent, QModelIndex, QTimer, Qt
-from PyQt5.QtWidgets import QAbstractItemView, QFrame, QHeaderView, QVBoxLayout
+from PyQt5.QtWidgets import (
+    QAbstractItemView, QDialog, QFrame, QHeaderView, QLabel, QPlainTextEdit, QPushButton,
+    QTabWidget, QTableView, QVBoxLayout, QWidget,
+)
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
-from qr_app.services.history import HistoryError, HistoryStore, summarize
-from qr_app.gui.localization import (
-    QDialog, QLabel, QPlainTextEdit, QPushButton, QTabWidget,
-    QWidget, display, language, QTableView,
-)
-from qr_app.i18n import message as tr, exception_text, join_text, history_error_text
+from qr_app.services.history import HistoryError, HistoryStore, history_error_text, summarize
 
 DISPLAY_COLUMNS = ["timestamp", "success", "text", "version", "ecc_level", "mask",
                    "input_bytes", "id", "options", "error"]
-HEADERS = [tr('生成时间'), tr('结果'), tr('输入原文'), tr('版本'), tr('纠错等级'), tr('掩码'),
-           tr('输入字节'), tr('唯一 ID'), tr('选项'), tr('失败原因')]
+HEADERS = ['Generated at', 'Result', 'Original input', 'Version', 'ECC level', 'Mask',
+           'Input bytes', 'Unique ID', 'Options', 'Failure reason']
 
 
 class HistoryTableModel(QAbstractTableModel):
     def __init__(self, frame, parent=None):
         super().__init__(parent)
-        language.changed.connect(self.retranslate)
         self.frame = frame.loc[:, DISPLAY_COLUMNS].iloc[::-1].reset_index(drop=True)
-
-    def retranslate(self):
-        self.headerDataChanged.emit(Qt.Horizontal, 0, self.columnCount() - 1)
-        if self.rowCount():
-            self.dataChanged.emit(self.index(0, 0), self.index(self.rowCount() - 1, self.columnCount() - 1))
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.frame)
@@ -44,11 +36,11 @@ class HistoryTableModel(QAbstractTableModel):
         value = str(self.frame.iat[index.row(), index.column()])
         column = DISPLAY_COLUMNS[index.column()]
         if column == "error":
-            return history_error_text(value, language.code)
+            return history_error_text(value)
         if role == Qt.ToolTipRole:
             return value
         if column == "success":
-            return display(tr('成功') if value == "true" else tr('失败'))
+            return 'Success' if value == "true" else 'Failure'
         if column == "timestamp":
             return value[:19].replace("T", " ")
         if column == "text":
@@ -57,7 +49,7 @@ class HistoryTableModel(QAbstractTableModel):
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):
         if role == Qt.DisplayRole:
-            return display(HEADERS[section]) if orientation == Qt.Horizontal else str(section + 1)
+            return HEADERS[section] if orientation == Qt.Horizontal else str(section + 1)
         return None
 
 
@@ -65,7 +57,7 @@ class HistoryDialog(QDialog):
     def __init__(self, store: HistoryStore, parent=None):
         super().__init__(parent)
         self.store = store
-        self.setWindowTitle(tr('历史与统计'))
+        self.setWindowTitle('History and stats')
         self.resize(1080, 640)
         self.setMinimumSize(860, 540)
         self.figure = Figure(figsize=(10, 4), facecolor="white", layout="constrained")
@@ -80,9 +72,9 @@ class HistoryDialog(QDialog):
         root.addWidget(panel)
         self.tabs = QTabWidget()
         self.tabs.setObjectName("detailsTabs")
-        self.refresh_button = QPushButton(tr('刷新'))
+        self.refresh_button = QPushButton('Refresh')
         self.refresh_button.setObjectName("quiet")
-        self.refresh_button.setAccessibleName(tr('刷新记录'))
+        self.refresh_button.setAccessibleName('Refresh records')
         self.refresh_button.clicked.connect(self.refresh)
         self.tabs.setCornerWidget(self.refresh_button, Qt.TopRightCorner)
         self.message = QLabel()
@@ -95,13 +87,13 @@ class HistoryDialog(QDialog):
         charts_layout = QVBoxLayout(charts)
         charts_layout.setContentsMargins(0, 16, 0, 0)
         charts_layout.addWidget(self.canvas, 1)
-        self.tabs.addTab(charts, tr('统计图'))
+        self.tabs.addTab(charts, 'Charts')
         records = QWidget()
         records_layout = QVBoxLayout(records)
         records_layout.setContentsMargins(0, 16, 0, 0)
         records_layout.setSpacing(16)
         self.table = QTableView()
-        self.table.setAccessibleName(tr('生成历史明细'))
+        self.table.setAccessibleName('Generation history records')
         self.table.setAlternatingRowColors(True)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -113,22 +105,17 @@ class HistoryDialog(QDialog):
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
         self.details.setMaximumHeight(130)
-        self.details.setAccessibleName(tr('历史明细'))
+        self.details.setAccessibleName('Records')
         self.details.hide()
         records_layout.addWidget(self.details)
-        self.tabs.addTab(records, tr('历史记录'))
+        self.tabs.addTab(records, 'History')
         layout.addWidget(self.tabs, 1)
         self.refresh()
-        language.changed.connect(self.retranslate_details)
-
-    def retranslate_details(self):
-        self._fit_column_headers()
-        self.show_details(self.table.currentIndex(), QModelIndex())
 
     def _fit_column_headers(self):
         header = self.table.horizontalHeader()
         for index, title in enumerate(HEADERS):
-            width = header.fontMetrics().horizontalAdvance(display(title)) + 32
+            width = header.fontMetrics().horizontalAdvance(title) + 32
             if self.table.columnWidth(index) < width:
                 self.table.setColumnWidth(index, width)
 
@@ -143,8 +130,8 @@ class HistoryDialog(QDialog):
         try:
             frame = self.store.read()
         except HistoryError as exc:
-            self.message.setText(tr('历史暂不可用'))
-            self.message.setToolTip(exception_text(exc))
+            self.message.setText('History unavailable')
+            self.message.setToolTip(str(exc))
             self.message.show()
             previous = self.table.model()
             self.table.setModel(None)
@@ -172,9 +159,11 @@ class HistoryDialog(QDialog):
     def show_details(self, current, previous):
         if current.isValid():
             row = self.table.model().frame.iloc[current.row()]
-            self.details.setPlainText(join_text("\n", (tr("{heading}{colon}{value}", heading=heading, colon=tr("："),
-                value=history_error_text(row[column], language.code) if column == "error" else row[column])
-                for heading, column in zip(HEADERS, DISPLAY_COLUMNS))))
+            lines = []
+            for heading, column in zip(HEADERS, DISPLAY_COLUMNS):
+                value = history_error_text(row[column]) if column == "error" else row[column]
+                lines.append(f"{heading}: {value}")
+            self.details.setPlainText("\n".join(lines))
             self.details.show()
         else:
             self.details.clear()

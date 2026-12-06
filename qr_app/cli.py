@@ -20,7 +20,7 @@ def run_decode(path: Path, output: Path | None = None, log_path: Path | None = N
     if log_path is not None:
         write_bytes(log_path, outcome.log.text().encode("utf-8"))
     if not outcome.successful:
-        print(f"解码失败: {outcome.error}", file=sys.stderr)
+        print(f"Decoding failed: {outcome.error}", file=sys.stderr)
         return 2
     if output is not None:
         write_bytes(output, outcome.result.text.encode("utf-8"))

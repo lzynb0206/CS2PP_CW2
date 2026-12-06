@@ -1,4 +1,4 @@
-"""Bilingual, monochrome walkthrough of the encoder's captured stage values.
+"""Monochrome walkthrough of the encoder's captured stage values.
 
 Navigating the stages changes only the displayed snapshot.
 """
@@ -6,12 +6,10 @@ Navigating the stages changes only the displayed snapshot.
 from math import atan2, ceil, cos, sin
 from PyQt5.QtCore import QEvent, QPointF, QRectF, Qt
 from PyQt5.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen, QPolygonF
-from PyQt5.QtWidgets import QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout
-
-from qr_app.gui.localization import (
-    QComboBox, QLabel, QPushButton, QWidget, display, language,
+from PyQt5.QtWidgets import (
+    QComboBox, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
-from qr_app.i18n import join_text, message as tr
+
 
 
 class StepCanvas(QWidget):
@@ -22,12 +20,11 @@ class StepCanvas(QWidget):
         self.total = 0
         self.setMinimumHeight(460)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.setAccessibleName(tr('生成过程图示'))
-        language.changed.connect(self.update)
+        self.setAccessibleName('Encoding walkthrough illustration')
 
     def set_step(self, step, position=0, total=0):
         self.step, self.position, self.total = step, position, total
-        self.setAccessibleDescription(join_text('\n', (step.title, step.description)) if step else '')
+        self.setAccessibleDescription('\n'.join((step.title, step.description)) if step else '')
         self._fit_height()
         self.update()
 
@@ -56,7 +53,7 @@ class StepCanvas(QWidget):
         # accepts their combined integer flags.
         alignment = Qt.AlignCenter if center else Qt.AlignLeft | Qt.AlignTop
         flags = int(Qt.TextWordWrap) | int(alignment)
-        painter.drawText(rect, flags, display(text))
+        painter.drawText(rect, flags, text)
 
     def _paragraph(self, painter, x, y, width, text, *, size=None, color='#333333', bold=False):
         font = QFont(self.font())
@@ -64,24 +61,22 @@ class StepCanvas(QWidget):
             font.setPointSizeF(size)
         font.setBold(bold)
         height = QFontMetricsF(font, painter.device()).boundingRect(
-            QRectF(0, 0, width, 2000), Qt.TextWordWrap, display(text)).height()
+            QRectF(0, 0, width, 2000), Qt.TextWordWrap, text).height()
         self._text(painter, QRectF(x, y, width, height + 4), text, size=size, color=color, bold=bold)
         return height + 4
 
     def _legend(self):
         step = self.step
         if step.kind == 'bytes':
-            return tr('原文：{text}', text=repr(bytes(step.values).decode('iso-8859-1')))
+            return f"Input: {repr(bytes(step.values).decode('iso-8859-1'))}"
         if step.kind == 'bits':
-            return join_text('  ·  ', (tr('{label} {count} 位', label=label, count=count)
-                                      for label, count in step.groups if count))
+            return '  ·  '.join(f'{label} {count} bits' for label, count in step.groups if count)
         if step.kind == 'codewords':
-            return tr('浅色：数据码字  ·  深色：纠错码字')
+            return 'Light: data codewords  ·  Dark: error-correction codewords'
         if step.kind == 'masks':
             score = step.scores[step.selected]
-            return tr('当前罚分  N1 {n1}  ·  N2 {n2}  ·  N3 {n3}  ·  N4 {n4}',
-                      n1=score.n1, n2=score.n2, n3=score.n3, n4=score.n4)
-        return tr('最终结果') if step.key == 'final' else tr('灰色：待填位置  ·  过程示意')
+            return f'Selected penalties  N1 {score.n1}  ·  N2 {score.n2}  ·  N3 {score.n3}  ·  N4 {score.n4}'
+        return 'Final result' if step.key == 'final' else 'Gray: pending cells  ·  Intermediate illustration'
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -91,7 +86,7 @@ class StepCanvas(QWidget):
         painter.fillRect(rect, QColor('#ffffff'))
         if self.step is None:
             self._text(painter, rect.adjusted(24, 24, -24, -24),
-                       tr('生成二维码后，逐步查看编码过程。'), color='#888888', center=True)
+                       'Generate a QR code to explore each encoding step.', color='#888888', center=True)
             return
         width = rect.width() - 24
         y = self._paragraph(painter, 12, 12, width,
@@ -101,7 +96,7 @@ class StepCanvas(QWidget):
         y += self._paragraph(painter, 12, y, width, self.step.description, color='#666666') + 18
         legend = self._legend()
         legend_height = QFontMetricsF(self.font(), painter.device()).boundingRect(
-            QRectF(0, 0, width, 2000), Qt.TextWordWrap, display(legend)).height() + 8
+            QRectF(0, 0, width, 2000), Qt.TextWordWrap, legend).height() + 8
         bottom = rect.height() - legend_height - 12
         area = QRectF(12, y, width, max(100, bottom - y - 20))
         if self.step.kind in ('bytes', 'bits', 'codewords'):
@@ -192,7 +187,7 @@ class StepCanvas(QWidget):
             self._draw_matrix(painter, card.adjusted(4, 22, -4, -44), matrix)
             self._text(painter, QRectF(card.x(), card.bottom() - 42, width, 20),
                        str(self.step.scores[index].total), size=11, bold=selected, center=True)
-            tag = tr('采用 / 最低') if selected and index == self.step.best else tr('采用') if selected else tr('最低') if index == self.step.best else ''
+            tag = 'Chosen / best' if selected and index == self.step.best else 'Selected' if selected else 'Lowest' if index == self.step.best else ''
             self._text(painter, QRectF(card.x(), card.bottom() - 23, width, 18), tag, size=8, color='#777777', center=True)
 
 
@@ -205,7 +200,7 @@ class EncodingProcessWidget(QWidget):
         layout.setContentsMargins(0, 16, 0, 0)
         layout.setSpacing(12)
         self.selector = QComboBox()
-        self.selector.setAccessibleName(tr('选择编码步骤'))
+        self.selector.setAccessibleName('Select an encoding step')
         self.selector.currentIndexChanged.connect(self.select_step)
         layout.addWidget(self.selector)
         self.canvas = StepCanvas()
@@ -217,8 +212,8 @@ class EncodingProcessWidget(QWidget):
         layout.addWidget(scroll, 1)
         navigation = QHBoxLayout()
         navigation.setSpacing(10)
-        self.previous_button = QPushButton(tr('上一步'))
-        self.next_button = QPushButton(tr('下一步'))
+        self.previous_button = QPushButton('Previous')
+        self.next_button = QPushButton('Next')
         self.previous_button.clicked.connect(lambda: self.select_step(self.index - 1))
         self.next_button.clicked.connect(lambda: self.select_step(self.index + 1))
         for button in (self.previous_button, self.next_button):
@@ -235,9 +230,6 @@ class EncodingProcessWidget(QWidget):
         self.steps = ()
         self.index = 0
         self.selector.blockSignals(True)
-        # Drop translated item bindings before removing the entries.
-        for index in range(self.selector.count()):
-            self.selector.setItemText(index, '')
         self.selector.clear()
         self.selector.blockSignals(False)
         self.canvas.set_step(None)
@@ -251,12 +243,12 @@ class EncodingProcessWidget(QWidget):
         self.steps = tuple(steps)
         self.selector.blockSignals(True)
         for index, step in enumerate(self.steps):
-            self.selector.addItem(tr('{number}. {title}', number=index + 1, title=step.title))
+            self.selector.addItem(f'{index + 1}. {step.title}')
         self.selector.blockSignals(False)
         if self.steps:
             self.select_step(0)
         if error:
-            self.message.setText(tr('生成未完成；详情见日志。'))
+            self.message.setText('Generation incomplete; see the log.')
             self.message.setToolTip(error)
             self.message.show()
         self._update_controls()

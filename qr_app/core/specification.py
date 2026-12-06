@@ -6,7 +6,6 @@ Nayuki's official tables; independent fixtures verify all eight combinations.
 
 from dataclasses import dataclass
 
-from qr_app.i18n import message as tr
 
 
 class QRInputError(ValueError):
@@ -91,4 +90,4 @@ def select_specification(byte_count: int, version: int | None = None,
             return spec
     maximum = max(allowed, key=lambda item: item.capacity)
     choices = "; ".join(f"V{s.version}-{s.ecc_level}: {s.capacity}" for s in allowed)
-    raise QRInputError(tr('容量不足 / Capacity exceeded: received {p0} bytes; selected options accept at most {p1} bytes ({p2}). 请缩短输入，或在允许范围内选择更高版本/更低纠错等级。', p0=byte_count, p1=maximum.capacity, p2=choices))
+    raise QRInputError(f'Capacity exceeded: received {byte_count} bytes; selected options accept at most {maximum.capacity} bytes ({choices}). Shorten the input, or choose a higher version / lower correction level within the supported range.')

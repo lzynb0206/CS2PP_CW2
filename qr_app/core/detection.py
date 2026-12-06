@@ -9,7 +9,6 @@ import numpy as np
 
 from qr_app.core.decoder import QRDecodeError, decode_matrix
 from qr_app.core.encoder import EncodingLog, format_positions, function_patterns
-from qr_app.i18n import message as tr
 
 MAX_SIDE = 4096
 MAX_PIXELS = 16_000_000
@@ -77,7 +76,7 @@ def find_finders(binary):
             if patch is not None and np.array_equal(patch, finder):
                 confirmed.append((x, y, (module + vertical) / 2))
                 if len(confirmed) > 24:
-                    raise QRDecodeError(tr('图片中的候选图案过多，请裁剪为单个二维码。'))
+                    raise QRDecodeError('Too many candidate patterns in the image. Crop it to a single QR code.')
     return confirmed
 
 
@@ -120,17 +119,17 @@ def decode_pixels(gray: np.ndarray, log: EncodingLog | None = None):
     log = log if log is not None else EncodingLog()
     gray = np.asarray(gray)
     if gray.ndim != 2 or min(gray.shape) < 21 or max(gray.shape) > MAX_SIDE or gray.size > MAX_PIXELS:
-        raise QRDecodeError(tr('图片尺寸不支持：至少 21 × 21，单边不超过 4096，总像素不超过 1600 万。'))
+        raise QRDecodeError('Unsupported image dimensions: at least 21 × 21, no side above 4096, and no more than 16 million pixels.')
     if not np.isfinite(gray).all() or gray.min() < 0 or gray.max() > 255:
-        raise QRDecodeError(tr('图片像素必须是 0–255 的有限灰度值。'))
+        raise QRDecodeError('Image pixels must be finite greyscale values from 0 to 255.')
     low, high = float(gray.min()), float(gray.max())
     if high - low < 32:
-        raise QRDecodeError(tr('图片为空白或明暗差过小，未找到可识别二维码。'))
+        raise QRDecodeError('The image is blank or has insufficient contrast. No readable QR code was found.')
     threshold = (low + high) / 2
     binary = gray < threshold
-    log.add(tr('图像二值化 / Threshold'), f"{gray.shape[1]} × {gray.shape[0]} pixels; threshold {threshold:.2f}; dark = 1")
+    log.add('Image threshold', f"{gray.shape[1]} × {gray.shape[0]} pixels; threshold {threshold:.2f}; dark = 1")
     finders = find_finders(binary)
-    log.add(tr('定位图案 / Finder centers'), str(finders))
+    log.add('Finder centres', str(finders))
     results, failures, unsupported = [], [], []
     for version, matrix, bounds in _grids(binary, finders):
         if version not in (1, 2):
@@ -147,14 +146,14 @@ def decode_pixels(gray: np.ndarray, log: EncodingLog | None = None):
             if np.any(upright[constant] != fixed[constant]):
                 continue
             attempt = EncodingLog()
-            attempt.add(tr('网格与方向 / Grid'), f"Version {version}; {matrix.shape[0]} × {matrix.shape[0]}; rotation CCW {turns * 90}°; finder bounds {bounds}")
+            attempt.add('Grid and orientation', f"Version {version}; {matrix.shape[0]} × {matrix.shape[0]}; rotation CCW {turns * 90}°; finder bounds {bounds}")
             try:
                 results.append(decode_matrix(upright, attempt))
             except QRDecodeError as exc:
                 failures.append((exc, attempt))
             break
     if len(results) > 1:
-        raise QRDecodeError(tr('检测到多个二维码，请裁剪为单个二维码后重新导入。'))
+        raise QRDecodeError('Multiple QR codes detected. Crop to a single code and import it again.')
     if results:
         result = results[0]
         log.entries.extend(result.log.entries)
@@ -165,5 +164,5 @@ def decode_pixels(gray: np.ndarray, log: EncodingLog | None = None):
         log.entries.extend(attempt.entries)
         raise error
     if unsupported:
-        raise QRDecodeError(tr('识别到 Version {p0} 网格；当前仅支持小组已实现的 Version 1/2。', p0=unsupported[0]))
-    raise QRDecodeError(tr('未找到完整的 Version 1/2 网格。请使用单个正视黑白二维码，保留定位图案；不支持透视、任意角度倾斜或镜像。'))
+        raise QRDecodeError(f'Detected a Version {unsupported[0]} grid. Only the implemented Version 1/2 codes are supported.')
+    raise QRDecodeError('No complete Version 1/2 grid found. Use a single front-facing black-and-white QR code with intact finder patterns. Perspective, arbitrary rotation and mirrored images are unsupported.')

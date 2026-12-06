@@ -12,11 +12,11 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
+import re
 from uuid import UUID, uuid4
 import pandas as pd
 
 from qr_app.services.files import write_bytes
-from qr_app.i18n import message as tr
 
 DEFAULT_HISTORY_PATH = Path(__file__).resolve().parents[2] / "data" / "generation_history.csv"
 COLUMNS = ["timestamp", "id", "text", "version", "ecc_level", "mask", "options",
@@ -64,7 +64,7 @@ class HistoryStore:
             self._validate(frame)
             return frame
         except (OSError, ValueError, pd.errors.ParserError) as exc:
-            raise HistoryError(tr('无法读取历史文件，请检查文件格式与权限：{p0}\n{p1}', p0=self.path, p1=exc)) from exc
+            raise HistoryError(f"Unable to read history. Check the file format and permissions: {self.path}\n{exc}") from exc
 
     @staticmethod
     def _validate(frame: pd.DataFrame) -> None:
@@ -116,7 +116,7 @@ class HistoryStore:
                 self._validate(frame)
                 write_bytes(self.path, frame.to_csv(index=False, lineterminator="\n", quoting=csv.QUOTE_ALL).encode("utf-8"))
         except (OSError, ValueError) as exc:
-            raise HistoryError(tr('无法保存历史记录（文件可能正被占用）：{p0}\n{p1}', p0=self.path, p1=exc)) from exc
+            raise HistoryError(f"Unable to save history (the file may be in use): {self.path}\n{exc}") from exc
         return request_id
 
 
@@ -143,3 +143,31 @@ def summarize(frame: pd.DataFrame) -> HistorySummary:
                  .groupby(["date", "success"]).size().unstack(fill_value=0)
                  .reindex(columns=["true", "false"], fill_value=0).sort_index())
     return HistorySummary(len(frame), succeeded, len(frame) - succeeded, ecc_counts, daily)
+
+
+# Older releases stored these rendered errors in the CSV rather than error codes.
+_LEGACY_ERRORS = {
+    "颜色需要使用 #RRGGBB 格式，例如 #000000。": "Use #RRGGBB for colours, for example #000000.",
+    "反色或同色会降低扫描可靠性；请使用深色模块、浅色背景。":
+        "Inverted or identical colours reduce scan reliability. Use dark modules on a light background.",
+    "导出尺寸应为每模块 4–64 像素。": "Export resolution must be 4–64 pixels per module.",
+    "二维码四周必须保留 4–12 个模块的空白边界。": "Keep a quiet zone of 4–12 modules on every side.",
+    "外边框选项必须为布尔值。": "The outer frame setting must be a boolean.",
+}
+
+
+def history_error_text(value: str) -> str:
+    """Display historical application errors in English without rewriting saved records."""
+    if value in _LEGACY_ERRORS:
+        return _LEGACY_ERRORS[value]
+    capacity_prefix = "容量不足 / "
+    capacity_suffix = " 请缩短输入，或在允许范围内选择更高版本/更低纠错等级。"
+    if value.startswith(capacity_prefix + "Capacity exceeded:") and value.endswith(capacity_suffix):
+        detail = value.removeprefix(capacity_prefix).removesuffix(capacity_suffix)
+        return (detail + " Shorten the input, or choose a higher version / lower correction level "
+                "within the supported range.")
+    contrast = re.fullmatch(r"对比度过低（([0-9]+[.][0-9]{2}:1)）；请加深模块或调亮背景，达到本程序的 4.5:1 下限。", value)
+    if contrast:
+        return (f"Contrast is too low ({contrast[1]}). Darken the modules or lighten the background "
+                "to meet the app's 4.5:1 minimum.")
+    return value

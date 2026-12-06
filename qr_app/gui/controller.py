@@ -1,7 +1,7 @@
 """Translate desktop actions into service calls; keep widgets free of QR algorithms."""
 
 from PyQt5.QtCore import QObject, Qt, pyqtSlot
-from PyQt5.QtWidgets import QApplication
+from PyQt5.QtWidgets import QApplication, QMessageBox
 
 from qr_app.core.encoder import matrix_text
 from qr_app.core.specification import QRInputError, candidates, select_specification
@@ -11,8 +11,6 @@ from qr_app.gui.appearance import AppearanceDialog, LargePreviewDialog
 from qr_app.core.appearance import Appearance, PRESETS
 from qr_app.services.files import export_image
 from qr_app.services.generation import generate
-from qr_app.gui.localization import QMessageBox
-from qr_app.i18n import join_text, message as tr
 
 
 class WorkbenchController(QObject):
@@ -60,39 +58,39 @@ class WorkbenchController(QObject):
         spec = self.display_specification()
         try:
             count = len(self.window.input_text().encode("iso-8859-1"))
-            self.window.capacity.setText(tr('{p0} / {p1} 字节', p0=count, p1=spec.capacity) + (tr(' · 超出容量') if count > spec.capacity else ""))
+            self.window.capacity.setText(f'{count} / {spec.capacity} bytes' + (' · over capacity' if count > spec.capacity else ""))
         except UnicodeEncodeError:
             count = 0
-            self.window.capacity.setText(tr('字符不受支持'))
-        summary = tr('当前：V{p0} / {p1} · {p2} × {p3}。', p0=spec.version, p1=spec.ecc_level, p2=spec.size, p3=spec.size)
-        notice = tr('当前：V{p0} / {p1} · {p2} × {p3}。', p0=spec.version, p1=spec.ecc_level, p2=spec.size, p3=spec.size)
+            self.window.capacity.setText('Unsupported characters')
+        summary = f'Current: V{spec.version} / {spec.ecc_level} · {spec.size} × {spec.size}. '
+        notice = summary
         if count > spec.capacity:
-            summary += "\n" + tr('输入超出容量，请调整参数。')
-            notice += tr('容量不足，请缩短输入或调整版本/纠错等级。')
+            summary += '\nOver capacity. Adjust the settings.'
+            notice += 'Insufficient capacity. Shorten the input or change the version / correction level. '
         elif self.window.version_selector.currentData() is None and spec.version == 2:
-            summary += "\n" + tr('自动使用 V2。')
-            notice += tr('输入超出 V1 的所选等级容量，自动使用 V2。')
+            summary += '\nAutomatically using V2.'
+            notice += 'Input exceeds V1 capacity at this level; V2 is selected automatically. '
         if self.window.ecc_selector.currentData() is None:
-            notice += tr('自动纠错按作业要求采用最低等级 L。')
+            notice += 'Automatic correction uses the lowest level, L, as required by the brief.'
         elif spec.ecc_level != "L":
-            notice += tr('较高纠错等级会减少可存文字容量。')
-        explanation = notice + "\n\n" + tr('Byte 容量：\nV1：L 17 / M 14 / Q 11 / H 7 字节\nV2：L 32 / M 26 / Q 20 / H 14 字节')
+            notice += 'Higher correction levels reduce text capacity.'
+        explanation = notice + '\n\nByte capacity:\nV1: L 17 / M 14 / Q 11 / H 7 bytes\nV2: L 32 / M 26 / Q 20 / H 14 bytes'
         self.window.spec_notice.setText(summary)
         self.window.spec_notice.setToolTip(explanation)
         self.window.spec_help.setToolTip(explanation)
         self.window.spec_help.setAccessibleDescription(explanation)
-        preset = next((item.name for item in PRESETS.values() if item.appearance == self.appearance), tr('自定义'))
+        preset = next((item.name for item in PRESETS.values() if item.appearance == self.appearance), 'Custom')
         pixels = self.appearance.pixels_for(spec.size)
         self.window.appearance_summary.setText(preset)
-        self.window.export_summary.setText(tr('导出 {p0} × {p1} px', p0=pixels, p1=pixels))
-        self.window.quiet_summary.setText(tr('留白 {p0} 模块', p0=self.appearance.quiet_zone))
-        self.window.contrast_summary.setText(tr('对比度 {p0:.2f}:1', p0=self.appearance.contrast))
+        self.window.export_summary.setText(f'Export {pixels} × {pixels} px')
+        self.window.quiet_summary.setText(f'Quiet zone {self.appearance.quiet_zone} modules')
+        self.window.contrast_summary.setText(f'Contrast {self.appearance.contrast:.2f}:1')
 
     @pyqtSlot()
     def spec_changed(self):
         self.reset_result()
         self.update_capacity()
-        self.window.set_status(tr('版本或纠错等级已修改 · 请重新生成二维码。'))
+        self.window.set_status('Version or correction level changed · generate the QR code again.')
 
     @pyqtSlot()
     def show_decoder(self):
@@ -121,23 +119,23 @@ class WorkbenchController(QObject):
         self.window.matrix_view.clear()
         self.window.mask_scores.clear()
         self.window.process.clear()
-        self.window.specification.setText(tr('待生成'))
+        self.window.specification.setText('Not generated')
         self.window.specification.setToolTip('')
         self.window.save_image_button.setEnabled(False)
         self.window.save_action.setEnabled(False)
         self.window.large_preview_button.setEnabled(False)
-        self.window.result_badge.setText(tr('等待生成'))
+        self.window.result_badge.setText('Ready to generate')
 
     @pyqtSlot()
     def input_changed(self):
         self.reset_result()
         self.update_capacity()
-        self.window.set_status(tr('输入已修改 · 请生成新的二维码。'))
+        self.window.set_status('Input changed · generate a new QR code.')
 
     @pyqtSlot()
     def mask_changed(self):
         self.reset_result()
-        self.window.set_status(tr('掩码设置已修改 · 请重新生成二维码。'))
+        self.window.set_status('Mask setting changed · generate the QR code again.')
 
     @pyqtSlot()
     def generate(self):
@@ -156,8 +154,8 @@ class WorkbenchController(QObject):
                 self.window.specification.setText(f"V{qr.version} / {qr.ecc_level} / MASK {qr.mask}")
                 self.window.specification.setToolTip(f"VERSION {qr.version} / ECC {qr.ecc_level} / MASK {qr.mask}")
             if not self.outcome.successful:
-                self.window.result_badge.setText(tr('生成失败'))
-                self.window.set_status(tr('生成失败 · {p0}', p0=self.outcome.error), error=True)
+                self.window.result_badge.setText('Generation failed')
+                self.window.set_status(f'Generation failed · {self.outcome.error}', error=True)
                 self.update_history()
                 return
             self.window.preview.set_png(self.outcome.png, self.outcome.modules)
@@ -165,19 +163,19 @@ class WorkbenchController(QObject):
             self.window.save_image_button.setEnabled(True)
             self.window.save_action.setEnabled(True)
             self.window.large_preview_button.setEnabled(True)
-            self.window.result_badge.setText(tr('生成成功'))
-            self.window.set_status(tr('生成成功    ·    容量 {p0} 字节    ·    总罚分 {p1}', p0=qr.specification.capacity, p1=qr.mask_scores[qr.mask].total))
+            self.window.result_badge.setText('Generated')
+            self.window.set_status(f'Generated    ·    Capacity {qr.specification.capacity} bytes    ·    Penalty\xa0{qr.mask_scores[qr.mask].total}')
             if self.appearance.warnings():
-                self.window.set_status(tr('生成成功 · ') + join_text(" ", self.appearance.warnings()))
+                self.window.set_status('Generated · ' + " ".join(self.appearance.warnings()))
             self.update_history()
         except (OSError, ValueError, RuntimeError) as exc:
             self.reset_result()
-            self.window.result_badge.setText(tr('生成失败'))
-            self.window.set_status(tr('无法生成二维码 · {p0}', p0=exc), error=True)
+            self.window.result_badge.setText('Generation failed')
+            self.window.set_status(f'Unable to generate QR code · {exc}', error=True)
 
     def update_history(self):
         if self.outcome.history_error:
-            self.window.set_status(self.window.status_message + tr('\n历史未保存 · ') + self.outcome.history_error, error=True)
+            self.window.set_status(self.window.status_message + '\nHistory not saved · ' + self.outcome.history_error, error=True)
         if self.history_dialog is not None and self.history_dialog.isVisible():
             self.history_dialog.refresh()
 
@@ -213,7 +211,7 @@ class WorkbenchController(QObject):
         self.update_capacity()
         if changed:
             self.reset_result()
-        self.window.set_status(tr('外观设置已应用 · 请重新生成二维码。') if changed else tr('界面设置已应用。'))
+        self.window.set_status('Appearance applied · generate the QR code again.' if changed else 'Interface settings applied.')
 
     @pyqtSlot()
     def show_large_preview(self):
@@ -240,7 +238,7 @@ class WorkbenchController(QObject):
         self.window.text_input.clear()
         self.reset_result()
         self.update_capacity()
-        self.window.set_status(tr('已清除输入与结果。'))
+        self.window.set_status('Input and results cleared.')
         self.window.text_input.setFocus()
 
     @pyqtSlot()
@@ -259,7 +257,7 @@ class WorkbenchController(QObject):
         try:
             export_image(self.outcome, path)
         except (OSError, ValueError) as exc:
-            self.window.set_status(tr('保存失败 · {p0}', p0=exc), error=True)
-            QMessageBox.warning(self.window, tr('保存失败'), tr('无法保存文件，请检查路径和写入权限。\n{p0}', p0=exc))
+            self.window.set_status(f'Save failed · {exc}', error=True)
+            QMessageBox.warning(self.window, 'Save failed', f'Unable to save the file. Check the path and write permissions.\n{exc}')
             return
-        self.window.set_status(tr('已保存 · {p0}', p0=path))
+        self.window.set_status(f'Saved · {path}')

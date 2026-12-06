@@ -12,7 +12,6 @@ from qr_app.core.masking import MaskScore, apply_mask, best_mask, mask_pattern, 
 from qr_app.core.specification import QRInputError, QRSpecification, specification, select_specification, candidates as specification_candidates
 from qr_app.core.codewords import encode_blocks
 from qr_app.core.steps import EncodingStep
-from qr_app.i18n import message as tr, exception_text, join_text, render
 
 DEMO_TEXTS = (
     "known",
@@ -31,13 +30,13 @@ class EncodingLog:
     steps: list[EncodingStep] = field(default_factory=list)
 
     def add(self, label: str, value: object) -> None:
-        self.entries.append(tr("[{label}]\n{value}", label=label, value=value))
+        self.entries.append(f'[{label}]\n{value}')
 
-    def message(self):
-        return join_text("\n\n", self.entries) + "\n"
+    def message(self) -> str:
+        return "\n\n".join(self.entries) + "\n"
 
-    def text(self, language="zh") -> str:
-        return render(self.message(), language)
+    def text(self) -> str:
+        return self.message()
 
 
 @dataclass
@@ -181,8 +180,8 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
         # Capture actual stage values for the visual walkthrough, without
         # parsing log text or running a second generation/history request.
         log.steps.append(EncodingStep(
-            "bytes", tr('文字转字节'),
-            tr('按 ISO-8859-1 编码，共 {count} 字节；每格显示十六进制值和对应的 8 位二进制。', count=len(payload)),
+            "bytes", 'Text to bytes',
+            f'ISO-8859-1 produces {len(payload)} bytes. Each tile shows a hexadecimal value and its 8 binary bits.',
             "bytes", values=tuple(payload)))
         log.add("Selected specification", spec.describe())
         log.add("Selection policy", "Smallest allowed version, then lowest fitting ECC (L, M, Q, H); manual choices are preserved.")
@@ -205,21 +204,20 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
         log.add(f"{spec.data_codewords} data codewords (decimal)", list(data))
         log.add(f"{spec.data_codewords} data codewords (binary)", " ".join(f"{b:08b}" for b in data))
         log.steps.append(EncodingStep(
-            "bits", tr('组装数据位'),
-            tr('依次加入模式 0100、8 位长度、原文和补齐位，得到 {count} 个数据码字；每行 16 位。', count=spec.data_codewords),
+            "bits", 'Assemble data bits',
+            f'Add mode 0100, the 8-bit length, payload and padding to form {spec.data_codewords} data codewords. Each row has 16 bits.',
             "bits", values=tuple(int(bit) for byte in data for bit in f"{byte:08b}"),
-            groups=((tr('模式'), 4), (tr('长度'), 8), (tr('原文'), len(payload_bits)),
-                    (tr('终止 / 对齐'), len(terminator) + len(alignment)), (tr('填充'), len(padding) * 8))))
+            groups=(('Mode', 4), ('Length', 8), ('Text', len(payload_bits)),
+                    ('End / align', len(terminator) + len(alignment)), ('Padding', len(padding) * 8))))
         complete, data_blocks, ecc_blocks = encode_blocks(bytes(data), spec)
         for index, (block, ecc_block) in enumerate(zip(data_blocks, ecc_blocks, strict=True)):
             log.add(f"Reed-Solomon block {index} (data / ECC)", f"{list(block)} / {list(ecc_block)}")
         ecc = b"".join(ecc_blocks)
         log.steps.append(EncodingStep(
-            "ecc", tr('生成纠错码'),
-            tr('Reed–Solomon 为 {data} 个数据码字生成 {ecc} 个纠错码字；每格为一个字节的十六进制值。',
-               data=spec.data_codewords, ecc=spec.ecc_codewords),
+            "ecc", 'Add error correction',
+            f'Reed–Solomon adds {spec.ecc_codewords} error-correction codewords to {spec.data_codewords} data codewords. Tiles show bytes in hexadecimal.',
             "codewords", values=tuple(complete),
-            groups=((tr('数据'), spec.data_codewords), (tr('纠错'), spec.ecc_codewords))))
+            groups=(('Data', spec.data_codewords), ('ECC', spec.ecc_codewords))))
         log.add(f"{spec.ecc_codewords} Reed-Solomon ECC codewords (decimal; block order)", list(ecc))
         message = "".join(f"{byte:08b}" for byte in complete)
         log.add(f"Final {spec.total_codewords} codewords / {len(message)} bits (interleaved data then ECC)", message)
@@ -236,16 +234,16 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
             for row, col in copy:
                 format_cells[row, col] = True
         log.steps.append(EncodingStep(
-            "patterns", tr('绘制固定图案'),
-            tr('V1 包含三个定位图案、分隔区、时序图案和深色模块；灰格等待数据或格式信息。') if spec.version == 1 else
-            tr('V2 还在右下方加入校正图案；灰格等待数据或格式信息。'),
+            "patterns", 'Draw fixed patterns',
+            'V1 has three finder patterns, separators, timing patterns and a dark module. Gray cells await data or format bits.' if spec.version == 1 else
+            'V2 also adds an alignment pattern near the lower right. Gray cells await data or format bits.',
             "matrix", matrix=matrix, pending=(~reserved | format_cells)))
         for (row, col), bit in zip(positions, message, strict=True):
             matrix[row, col] = int(bit)
         log.add("Before data masking (format cells still zero)", matrix_text(matrix))
         log.steps.append(EncodingStep(
-            "placement", tr('填入数据与纠错位'),
-            tr('从右下角沿双列折返填入 {count} 位，跳过固定图案；箭头标出开头的填充方向。', count=len(message)),
+            "placement", 'Place the encoded bits',
+            f'Place {len(message)} bits in two-column zigzags from the lower right, skipping fixed patterns. The arrow shows the start.',
             "matrix", matrix=matrix, pending=format_cells, path=tuple(positions[:24])))
         candidates, scores = [], []
         for candidate_mask in range(8):
@@ -259,13 +257,13 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
         best = best_mask(scores)
         selected = best if mask is None else mask
         log.steps.append(EncodingStep(
-            "masks", tr('比较八种掩码'),
-            tr('候选图案包含格式信息；四项罚分相加，自动选择最低分。当前采用 {selected}，最低分为 {best}。', selected=selected, best=best)
-            if mask is None else tr('候选图案包含格式信息；当前手动采用 {selected}，最低分为 {best}，保留手动选择。', selected=selected, best=best),
+            "masks", 'Compare eight masks',
+            f'Candidates include format bits. Add four penalties and choose the lowest total. Selected: {selected}; lowest: {best}.'
+            if mask is None else f'Candidates include format bits. Manual choice: {selected}; lowest penalty: {best}. Your manual choice is preserved.',
             "masks", candidates=tuple(candidates), scores=tuple(scores), selected=selected, best=best))
         log.steps.append(EncodingStep(
-            "mask", tr('应用所选掩码'),
-            tr('应用掩码 {mask}，只翻转数据、纠错与余数位；小圆点标出翻转位置，固定图案不变。', mask=selected),
+            "mask", 'Apply the selected mask',
+            f'Mask {selected} flips only data, error-correction and remainder bits. Dots mark flipped cells; fixed patterns stay unchanged.',
             "matrix", matrix=apply_mask(matrix, reserved, selected), pending=format_cells,
             highlighted=mask_pattern(matrix.shape, selected) & ~reserved))
         log.add("All mask penalties (format bits included)",
@@ -283,12 +281,11 @@ def generate_qr(text: str, log: EncodingLog | None = None, *, mask: int | None =
         log.add("Computed format bits, most significant first", f"{information:015b}")
         log.add("Final QR matrix: 0 white, 1 black", matrix_text(matrix))
         log.steps.append(EncodingStep(
-            "final", tr('完成二维码'),
-            tr('写入纠错等级与掩码的格式信息，保留四模块留白，得到 V{version} / {ecc} / 掩码 {mask}。',
-               version=spec.version, ecc=spec.ecc_level, mask=selected),
+            "final", 'Complete the QR code',
+            f'Write format bits for the ECC level and mask, and keep a four-module quiet zone: V{spec.version} / {spec.ecc_level} / mask {selected}.',
             "matrix", matrix=matrix))
         log.add("Result", "SUCCESS")
         return QRResult(matrix, bytes(data), ecc, log, selected, best, tuple(scores), spec, complete)
     except QRInputError as exc:
-        log.add("Result", tr("ERROR: {error}", error=exception_text(exc)))
+        log.add("Result", f'ERROR: {exc}')
         raise

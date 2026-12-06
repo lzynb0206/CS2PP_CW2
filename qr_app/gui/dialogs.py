@@ -2,23 +2,24 @@
 
 from pathlib import Path
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QScrollArea, QVBoxLayout
+from PyQt5.QtWidgets import (
+    QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
+    QVBoxLayout, QWidget,
+)
 
-from qr_app.gui.localization import QDialog, QFileDialog, QLabel, QPushButton, QWidget
-from qr_app.i18n import message as tr
 
 INFORMATION_SECTIONS = (
-    (tr('使用方法'), tr('输入文字，点击「生成二维码」，再保存 PNG；载入样例会直接生成。\n「生成过程」可逐步查看编码；「图片解码」可恢复原文。')),
-    (tr('数据表示'), tr('文字按 ISO-8859-1 转为字节，再用 Byte Mode 编码成二维码；矩阵中 0 为浅色、1 为深色。\n支持 Version 1/2、L/M/Q/H 纠错，可恢复部分损坏；纠错不等于加密。')),
-    (tr('输入处理'), tr('空输入、超出容量或不支持的字符会报错；空格和换行原样保留。\n输入与日志只作为文本显示。修改输入或编码参数后需重新生成。')),
-    (tr('数据与安全'), tr('每次生成（含失败）会将原文与结果保存为本机未加密的历史记录，不会自动上传或同步。\n清空输入不会删除历史；关闭程序后可删除历史文件，位置见 README。\n勿输入密码等敏感信息。二维码可能包含钓鱼链接，打开前请核对目标网址。')),
+    ('Getting started', 'Enter text, generate a QR code, then save the PNG. Loading a sample generates immediately.\nProcess explains each encoding step; Decode image recovers the original text.'),
+    ('Data representation', 'Text becomes ISO-8859-1 bytes and is encoded in Byte mode. Matrix values 0 and 1 represent light and dark modules.\nSupports Version 1/2 and L/M/Q/H error correction to recover some damage. Error correction is not encryption.'),
+    ('Input handling', 'Empty input, unsupported characters and excess length produce errors. Spaces and line breaks are preserved.\nInput and logs are displayed as plain text. Generate again after changing the input or encoding settings.'),
+    ('Data and safety', 'Every generation attempt, including failures, saves the input and result in unencrypted local history. It is not automatically uploaded or synced.\nClearing input does not delete history. Close the app before deleting the history file; see README for its location.\nDo not enter passwords or other sensitive data. QR codes may contain phishing links; check the destination before opening it.'),
 )
 
 
 class InformationDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(tr('Information · 使用说明'))
+        self.setWindowTitle('Information · help')
         self.resize(820, 680)
         self.setMinimumSize(720, 480)
         layout = QVBoxLayout(self)
@@ -59,7 +60,7 @@ class InformationDialog(QDialog):
         layout.addWidget(scroll, 1)
         buttons = QHBoxLayout()
         buttons.addStretch()
-        self.close_button = QPushButton(tr("关闭"))
+        self.close_button = QPushButton('Close')
         self.close_button.clicked.connect(self.reject)
         buttons.addWidget(self.close_button)
         layout.addLayout(buttons)
@@ -67,10 +68,11 @@ class InformationDialog(QDialog):
 
 def choose_export_path(parent) -> Path | None:
     """Qt supplies suffix handling and an overwrite confirmation before accepting."""
-    dialog = QFileDialog(parent, tr('保存二维码图片'))
+    dialog = QFileDialog(parent, 'Save QR image')
+    dialog.setOption(QFileDialog.DontUseNativeDialog, True)
     dialog.setAcceptMode(QFileDialog.AcceptSave)
     dialog.setFileMode(QFileDialog.AnyFile)
-    dialog.setNameFilter(tr('PNG 图片 (*.png)'))
+    dialog.setNameFilter('PNG images (*.png)')
     dialog.setDefaultSuffix("png")
     dialog.selectFile("qr.png")
     if dialog.exec_() != QDialog.Accepted:

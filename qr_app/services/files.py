@@ -31,5 +31,5 @@ def export_image(outcome: "GenerationOutcome", path: Path) -> None:
     write_bytes(path, outcome.png)
 
 
-def export_log(outcome: "GenerationOutcome", path: Path, *, language="zh") -> None:
-    write_bytes(path, outcome.log.text(language).encode("utf-8"))
+def export_log(outcome: "GenerationOutcome", path: Path) -> None:
+    write_bytes(path, outcome.log.text().encode("utf-8"))

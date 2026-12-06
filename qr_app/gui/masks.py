@@ -2,17 +2,15 @@
 
 from PyQt5.QtCore import QEvent, Qt
 from PyQt5.QtGui import QColor
-from PyQt5.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QTableWidgetItem, QVBoxLayout
-
-from qr_app.gui.localization import (
-    QDialog, QLabel, QPushButton, QWidget, language,
-    display, QTableWidget,
+from PyQt5.QtWidgets import (
+    QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QPushButton, QTableWidget,
+    QTableWidgetItem, QVBoxLayout, QWidget,
 )
-from qr_app.i18n import join_text, message as tr
 
-DESCRIPTIONS = [tr('掩码编号'), tr('同色连续至少 5 格：3 分，之后每格 +1'),
-                tr('每个同色 2 × 2 方块 +3，重叠也计入'), tr('类似定位图案的 1:1:3:1:1 比例及周围浅色区域，每方向 +40'),
-                tr('深色比例偏离 45%–55% 区间，每再偏离 5 个百分点 +10'), tr('四项罚分之和，越低越好'), tr('实际采用和最低罚分标记')]
+
+DESCRIPTIONS = ['Mask number', 'Runs of at least 5 identical modules: 3 points, then +1 per extra module',
+                '+3 for every uniform 2 × 2 square, including overlaps', 'Finder-like 1:1:3:1:1 patterns and surrounding light areas: +40 per direction',
+                'Dark proportion outside 45%–55%: +10 per further 5 percentage points', 'Sum of all four penalties; lower is better', 'Selected and lowest-penalty markers']
 
 
 class MaskScoresWidget(QWidget):
@@ -29,7 +27,7 @@ class MaskScoresWidget(QWidget):
         header = QHBoxLayout()
         header.setSpacing(16)
         header.addWidget(self.summary, 1)
-        self.expand_button = QPushButton(tr('展开评分'))
+        self.expand_button = QPushButton('Expand scores')
         self.expand_button.setVisible(allow_expand)
         self.expand_button.clicked.connect(self.expand)
         header.addWidget(self.expand_button)
@@ -38,9 +36,9 @@ class MaskScoresWidget(QWidget):
         self.table.setObjectName("maskTable")
         self.table.setShowGrid(False)
         self.table.setAlternatingRowColors(True)
-        self.headers = [tr('掩码'), tr('N1 连续'), tr('N2 方块'), tr('N3 定位'), tr('N4 比例'), tr('总分'), tr('选择')]
-        self.translate_headers()
-        self.table.setAccessibleName(tr('八种掩码四项罚分对比'))
+        self.headers = ['Mask', 'N1', 'N2', 'N3', 'N4', 'Total', 'Selection']
+        self.set_headers()
+        self.table.setAccessibleName('Four penalty scores for all eight masks')
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
@@ -51,7 +49,6 @@ class MaskScoresWidget(QWidget):
         self.update_table_spacing()
         layout.addWidget(self.table, 1)
         self.clear()
-        language.changed.connect(self.retranslate)
 
     def update_table_spacing(self):
         self.table.verticalHeader().setMinimumSectionSize(max(32, self.table.fontMetrics().height() + 14))
@@ -62,23 +59,18 @@ class MaskScoresWidget(QWidget):
         if event.type() in (QEvent.FontChange, QEvent.ApplicationFontChange, QEvent.StyleChange) and hasattr(self, "table"):
             self.update_table_spacing()
 
-    def translate_headers(self):
-        self.table.setHorizontalHeaderLabels([display(value) for value in self.headers])
+    def set_headers(self):
+        self.table.setHorizontalHeaderLabels(self.headers)
         for index, description in enumerate(DESCRIPTIONS):
-            self.table.horizontalHeaderItem(index).setToolTip(display(description))
-
-    def retranslate(self):
-        self.translate_headers()
-        if self._result is not None:
-            self.set_result(self._result, self._automatic)
+            self.table.horizontalHeaderItem(index).setToolTip(description)
 
     def clear(self):
         if self.expanded_dialog is not None:
             self.expanded_dialog.close()
         self._result = None
         self.expand_button.setEnabled(False)
-        self.summary.setText(tr('生成后显示 8 种掩码评分。'))
-        self.summary.setToolTip(tr('生成后显示全部 8 种掩码的罚分；总分越低越好。悬停表头查看规则。'))
+        self.summary.setText('Generate a QR code to compare all 8 masks.')
+        self.summary.setToolTip('Generate to compare all 8 masks. Lower totals are better; hover over headers for the rules.')
         self.table.setRowCount(0)
 
     def set_result(self, result, automatic: bool):
@@ -86,19 +78,23 @@ class MaskScoresWidget(QWidget):
         self.expand_button.setEnabled(True)
         selected = result.mask_scores[result.mask]
         best = result.mask_scores[result.best_mask]
-        self.summary.setText(tr('{p0}采用掩码 {p1} · 总分 {p2}', p0=tr('自动') if automatic else tr('手动'), p1=result.mask, p2=selected.total))
-        self.summary.setToolTip(tr('{p0}采用掩码 {p1}（{p2} 分）；最低罚分：掩码 {p3}（{p4} 分）。同分取较小编号。', p0=tr('自动') if automatic else tr('手动'), p1=result.mask, p2=selected.total, p3=best.mask, p4=best.total))
+        selection = 'Automatically selected' if automatic else 'Manually selected'
+        self.summary.setText(f'{selection} mask {result.mask} · total {selected.total}')
+        self.summary.setToolTip(
+            f'{selection} mask {result.mask} ({selected.total} points); '
+            f'lowest penalty: mask {best.mask} ({best.total} points). Ties use the lower mask number.'
+        )
         self.table.setRowCount(8)
         for row, score in enumerate(result.mask_scores):
             flags = []
             if score.mask == result.mask:
-                flags.append(tr('采用'))
+                flags.append('Selected')
             if score.total == best.total:
-                flags.append(tr('最低'))
-            values = [score.mask, score.n1, score.n2, score.n3, score.n4, score.total, join_text("/", flags)]
+                flags.append('Lowest')
+            values = [score.mask, score.n1, score.n2, score.n3, score.n4, score.total, "/".join(flags)]
             for column, value in enumerate(values):
-                item = QTableWidgetItem(display(value))
-                item.setToolTip(display(value))
+                item = QTableWidgetItem(str(value))
+                item.setToolTip(str(value))
                 item.setTextAlignment(Qt.AlignCenter)
                 if score.mask == result.mask:
                     font = item.font()
@@ -121,7 +117,7 @@ class MaskScoresWidget(QWidget):
         details = MaskScoresWidget(dialog, allow_expand=False)
         details.set_result(self._result, self._automatic)
         layout.addWidget(details)
-        rule_text = QLabel(tr('N1：同色连续；N2：同色方块；N3：类似定位图案；N4：深浅比例。'))
+        rule_text = QLabel('N1: uniform runs; N2: uniform squares; N3: finder-like patterns; N4: dark/light balance.')
         rule_text.setWordWrap(True)
         layout.addWidget(rule_text)
         dialog.finished.connect(self.expanded_closed)

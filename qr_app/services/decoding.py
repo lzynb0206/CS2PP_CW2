@@ -13,7 +13,6 @@ from PyQt5.QtGui import QImage, QImageReader
 from qr_app.core.decoder import DecodeResult, QRDecodeError
 from qr_app.core.detection import MAX_PIXELS, MAX_SIDE, decode_pixels
 from qr_app.core.encoder import EncodingLog
-from qr_app.i18n import message as tr, exception_text
 
 MAX_FILE_BYTES = 32 * 1024 * 1024
 
@@ -34,19 +33,19 @@ def load_pixels(path: Path):
     """Bound allocations before reading; composite transparency onto white."""
     path = Path(path)
     if not path.is_file():
-        raise QRDecodeError(tr('图片不存在或不是普通文件。'))
+        raise QRDecodeError('The image does not exist or is not a regular file.')
     if path.stat().st_size > MAX_FILE_BYTES:
-        raise QRDecodeError(tr('图片文件超过 32 MiB，请缩小或裁剪后重试。'))
+        raise QRDecodeError('The image exceeds 32 MiB. Resize or crop it and try again.')
     reader = QImageReader(str(path))
     reader.setDecideFormatFromContent(True)
     if bytes(reader.format()).lower() not in (b"png", b"jpeg", b"jpg", b"bmp"):
-        raise QRDecodeError(tr('无法读取图片；支持 PNG、JPEG 和 BMP，请勿仅修改文件扩展名。'))
+        raise QRDecodeError('Unable to read the image. PNG, JPEG and BMP are supported; changing the extension alone does not convert the file.')
     size = reader.size()
     if not size.isValid() or min(size.width(), size.height()) < 21 or max(size.width(), size.height()) > MAX_SIDE or size.width() * size.height() > MAX_PIXELS:
-        raise QRDecodeError(tr('图片尺寸不支持：至少 21 × 21，单边不超过 4096，总像素不超过 1600 万。'))
+        raise QRDecodeError('Unsupported image dimensions: at least 21 × 21, no side above 4096, and no more than 16 million pixels.')
     image = reader.read()
     if image.isNull():
-        raise QRDecodeError(tr('图片文件损坏或无法读取：{p0}', p0=reader.errorString()))
+        raise QRDecodeError(f'The image is damaged or unreadable: {reader.errorString()}')
     rgba = image.convertToFormat(QImage.Format_RGBA8888)
     # PyQt5 exposes an unsized sip.voidptr. Bound it to the owned QImage buffer
     # before NumPy reads it, including any padding at the end of each row.
@@ -66,11 +65,11 @@ def load_pixels(path: Path):
 def decode_file(path: Path) -> DecodeOutcome:
     """Keep partial diagnostics on failure; never add imports to generation history."""
     outcome = DecodeOutcome(EncodingLog())
-    outcome.log.add(tr('导入图片 / Source'), str(Path(path)))
+    outcome.log.add('Imported image / source', str(Path(path)))
     try:
         gray, outcome.thumbnail = load_pixels(path)
         outcome.result = decode_pixels(gray, outcome.log)
     except (QRDecodeError, OSError, ValueError) as exc:
-        outcome.error = exception_text(exc)
-        outcome.log.add("Result", tr("ERROR: {error}", error=exception_text(exc)))
+        outcome.error = str(exc)
+        outcome.log.add("Result", f'ERROR: {exc}')
     return outcome

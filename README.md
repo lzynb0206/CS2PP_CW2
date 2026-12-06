@@ -44,7 +44,7 @@ python main.py
 
 Enter text and generate, or load a sample. Save PNG exports the result. Input/settings changes invalidate old output. Defaults select the smallest fitting version, lowest fitting ECC and lowest-penalty mask; manual selections remain fixed. ISO-8859-1 byte mode preserves whitespace, permits up to 7–32 bytes depending on settings, and rejects unsupported characters or excess length.
 
-Preview controls open appearance, history and language switching. Details show logs, matrices, scores and eight navigable encoding stages. Decode image imports PNG/JPEG/BMP; copy or save recovered text. Information explains data and safety.
+The preview provides access to appearance settings and history. Details show logs, matrices, scores and eight navigable encoding stages. Decode image imports PNG/JPEG/BMP; copy or save recovered text. Information explains data and safety.
 
 ```sh
 python main.py --cli --qr-version 1 --ecc L --mask 0
@@ -91,7 +91,7 @@ flowchart TD
 
 ## Programming paradigms
 
-**Imperative:** [format_bits](qr_app/core/encoder.py#L69) updates the polynomial remainder until BCH division finishes:
+**Imperative:** [format_bits](qr_app/core/encoder.py#L68) updates the polynomial remainder until BCH division finishes:
 
 ```python
 while remainder.bit_length() >= generator.bit_length():
@@ -129,7 +129,7 @@ python main.py --demo --qr-version 1 --ecc L --mask 0 --demo-dir evidence/demos 
 | `From α to ɷ...` | [4](evidence/demos/demo_4.txt) | Unsupported character; partial trace retained |
 | `Sugarplum_Fairy_Nightmare` | [5](evidence/demos/demo_5.txt) | 25 bytes exceed V1-L capacity; partial trace retained |
 
-Actual macOS captures from one session, 6 December 2026, use synthetic inputs; phone/lab-PC verification remains pending.
+These macOS captures use sample inputs; phone/lab-PC verification remains pending.
 
 ![V2-Q, manually selected mask 0, and annotated mask application](evidence/screenshots/workbench.png)
 
@@ -143,11 +143,11 @@ Actual macOS captures from one session, 6 December 2026, use synthetic inputs; p
 
 ![V2-Q image decoded to QR coursework](evidence/screenshots/decoding.png)
 
-[Chinese Information](evidence/screenshots/information-zh.png) / [English Information](evidence/screenshots/information-en.png) show the same data and safety guidance.
+The [Information window](evidence/screenshots/information-en.png) explains input handling, local history and QR link safety.
 
 ## Weaknesses, data and security
 
-[select_specification](qr_app/core/specification.py#L78) limits versions; [generate_qr](qr_app/core/encoder.py#L149) limits text to ISO-8859-1. [decode_pixels](qr_app/core/detection.py#L118) assumes one well-formed symbol; camera perspective and arbitrary rotations are unsupported. [Appearance.validate](qr_app/core/appearance.py#L50) checks colours and geometry, not device scan certification. Step-image export is absent.
+[select_specification](qr_app/core/specification.py#L77) limits versions; [generate_qr](qr_app/core/encoder.py#L148) limits text to ISO-8859-1. [decode_pixels](qr_app/core/detection.py#L117) assumes one well-formed symbol; camera perspective and arbitrary rotations are unsupported. [Appearance.validate](qr_app/core/appearance.py#L49) checks colours and geometry, not device scan certification. Step-image export is absent.
 
 [HistoryStore.record](qr_app/services/history.py#L100) saves raw text, including failed attempts, in unencrypted `data/generation_history.csv` by default (`--history-file` overrides). The application does not upload or synchronise it. Clearing input does not erase records: close the application and delete this file to clear them. Avoid sensitive inputs; treat CSV text as text when using spreadsheets. [HistoryStore.read](qr_app/services/history.py#L59) loads all rows, limiting scalability. QR links are not checked for phishing; verify destinations before opening them.
 

@@ -2,20 +2,17 @@
 
 from PyQt5.QtCore import QRect, Qt
 from PyQt5.QtGui import QColor, QPainter, QPixmap
-
-from qr_app.gui.localization import QWidget, language, display
-from qr_app.i18n import message as tr
+from PyQt5.QtWidgets import QWidget
 
 
 class QRPreview(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setMinimumSize(220, 220)
-        self.setAccessibleName(tr('二维码预览'))
-        language.changed.connect(self.update)
+        self.setAccessibleName('QR preview')
         self._image = QPixmap()
         self._modules = 29
-        self.empty_text = tr('等待生成二维码\n输入文字后点击「生成二维码」')
+        self.empty_text = 'Waiting for a QR code\nEnter text and click Generate QR code'
 
     def set_png(self, png: bytes | None, modules: int = 29) -> None:
         self._modules = modules
@@ -33,7 +30,7 @@ class QRPreview(QWidget):
         painter.fillRect(self.rect(), QColor("#ffffff"))
         if self._image.isNull():
             painter.setPen(QColor("#666666"))
-            painter.drawText(self.rect(), Qt.AlignCenter, display(self.empty_text))
+            painter.drawText(self.rect(), Qt.AlignCenter, self.empty_text)
             return
         module_size = max(1, (min(self.width(), self.height()) - 20) // self._modules)
         edge = module_size * self._modules
