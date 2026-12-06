@@ -1,0 +1,20 @@
+[Specification]
+Version request: 1 | ECC request: L | Byte mode 0100 | ISO-8859-1 | Mask request: 0
+
+[Input (repr; whitespace is preserved)]
+'Sugarplum_Fairy_Nightmare'
+
+[Available capacities (bytes)]
+V1-L: 17
+
+[Payload bytes (decimal)]
+[83, 117, 103, 97, 114, 112, 108, 117, 109, 95, 70, 97, 105, 114, 121, 95, 78, 105, 103, 104, 116, 109, 97, 114, 101]
+
+[Byte count]
+25
+
+[Payload bits]
+01010011011101010110011101100001011100100111000001101100011101010110110101011111010001100110000101101001011100100111100101011111010011100110100101100111011010000111010001101101011000010111001001100101
+
+[Result]
+ERROR: 容量不足 / Capacity exceeded: received 25 bytes; selected options accept at most 17 bytes (V1-L: 17). 请缩短输入，或在允许范围内选择更高版本/更低纠错等级。
