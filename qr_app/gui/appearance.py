@@ -3,9 +3,9 @@
 V1/V2 dimension wiring: Codex-assisted version/ECC extension.
 """
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QColor
+from PyQt5.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout
 
 from qr_app.core.appearance import Appearance, PRESETS, luminance
 from qr_app.core.render import png_bytes

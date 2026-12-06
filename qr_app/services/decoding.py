@@ -7,8 +7,8 @@ loading, including headless CLI use. Detection and decoding remain pure NumPy.
 from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QImage, QImageReader
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QImage, QImageReader
 
 from qr_app.core.decoder import DecodeResult, QRDecodeError
 from qr_app.core.detection import MAX_PIXELS, MAX_SIDE, decode_pixels
@@ -48,7 +48,11 @@ def load_pixels(path: Path):
     if image.isNull():
         raise QRDecodeError(tr('图片文件损坏或无法读取：{p0}', p0=reader.errorString()))
     rgba = image.convertToFormat(QImage.Format_RGBA8888)
-    pixels = np.frombuffer(rgba.constBits(), dtype=np.uint8).reshape(rgba.height(), rgba.bytesPerLine())
+    # PyQt5 exposes an unsized sip.voidptr. Bound it to the owned QImage buffer
+    # before NumPy reads it, including any padding at the end of each row.
+    buffer = rgba.constBits()
+    buffer.setsize(rgba.byteCount())
+    pixels = np.frombuffer(buffer, dtype=np.uint8).reshape(rgba.height(), rgba.bytesPerLine())
     pixels = pixels[:, :rgba.width() * 4].reshape(rgba.height(), rgba.width(), 4)
     # Integer luma; intermediates are widened to avoid uint8 overflow.
     gray = (pixels[:, :, 0].astype(np.uint32) * 299 + pixels[:, :, 1].astype(np.uint32) * 587 +

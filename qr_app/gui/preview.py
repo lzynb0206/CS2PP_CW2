@@ -1,7 +1,7 @@
 """Crisp QR preview: integer module sizing with the PNG's quiet zone intact."""
 
-from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QColor, QPainter, QPixmap
+from PyQt5.QtCore import QRect, Qt
+from PyQt5.QtGui import QColor, QPainter, QPixmap
 
 from qr_app.gui.localization import QWidget, language, display
 from qr_app.i18n import message as tr

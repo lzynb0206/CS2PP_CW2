@@ -1,8 +1,8 @@
 """Native export dialogs and user-facing information; no browser components."""
 
 from pathlib import Path
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QScrollArea, QVBoxLayout
+from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QScrollArea, QVBoxLayout
 
 from qr_app.gui.localization import QDialog, QFileDialog, QLabel, QPushButton, QWidget
 from qr_app.i18n import message as tr
@@ -72,6 +72,6 @@ def choose_export_path(parent) -> Path | None:
     dialog.setNameFilter(tr('PNG 图片 (*.png)'))
     dialog.setDefaultSuffix("png")
     dialog.selectFile("qr.png")
-    if dialog.exec() != QDialog.Accepted:
+    if dialog.exec_() != QDialog.Accepted:
         return None
     return Path(dialog.selectedFiles()[0])

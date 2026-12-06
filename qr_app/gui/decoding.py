@@ -1,9 +1,9 @@
 """Separate, accessible image-decoding workspace with explicit copy/export actions."""
 
 from pathlib import Path
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QKeySequence, QPixmap, QShortcut
-from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QSizePolicy, QToolTip, QVBoxLayout
+from PyQt5.QtCore import QPoint, Qt
+from PyQt5.QtGui import QKeySequence, QPixmap
+from PyQt5.QtWidgets import QApplication, QFrame, QHBoxLayout, QShortcut, QSizePolicy, QToolTip, QVBoxLayout
 
 from qr_app.core.encoder import matrix_text
 from qr_app.services.decoding import decode_file

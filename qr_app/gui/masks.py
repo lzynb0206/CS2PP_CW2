@@ -1,8 +1,8 @@
 """Read-only comparison of all mask candidates; lower total is better."""
 
-from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QTableWidgetItem, QVBoxLayout
+from PyQt5.QtCore import QEvent, Qt
+from PyQt5.QtGui import QColor
+from PyQt5.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QTableWidgetItem, QVBoxLayout
 
 from qr_app.gui.localization import (
     QDialog, QLabel, QPushButton, QWidget, language,

@@ -2,9 +2,9 @@
 
 import json
 from datetime import date
-from PySide6.QtCore import QAbstractTableModel, QEvent, QModelIndex, QTimer, Qt
-from PySide6.QtWidgets import QAbstractItemView, QFrame, QHeaderView, QVBoxLayout
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+from PyQt5.QtCore import QAbstractTableModel, QEvent, QModelIndex, QTimer, Qt
+from PyQt5.QtWidgets import QAbstractItemView, QFrame, QHeaderView, QVBoxLayout
+from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 

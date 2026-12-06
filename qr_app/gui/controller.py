@@ -1,8 +1,7 @@
 """Translate desktop actions into service calls; keep widgets free of QR algorithms."""
 
-from PySide6.QtCore import QObject, Slot
-from PySide6.QtWidgets import QApplication
-from PySide6.QtCore import Qt
+from PyQt5.QtCore import QObject, Qt, pyqtSlot
+from PyQt5.QtWidgets import QApplication
 
 from qr_app.core.encoder import matrix_text
 from qr_app.core.specification import QRInputError, candidates, select_specification
@@ -89,13 +88,13 @@ class WorkbenchController(QObject):
         self.window.quiet_summary.setText(tr('留白 {p0} 模块', p0=self.appearance.quiet_zone))
         self.window.contrast_summary.setText(tr('对比度 {p0:.2f}:1', p0=self.appearance.contrast))
 
-    @Slot()
+    @pyqtSlot()
     def spec_changed(self):
         self.reset_result()
         self.update_capacity()
         self.window.set_status(tr('版本或纠错等级已修改 · 请重新生成二维码。'))
 
-    @Slot()
+    @pyqtSlot()
     def show_decoder(self):
         # Codex-assisted extension; imports do not modify generation state/history.
         from qr_app.gui.decoding import DecodeDialog
@@ -105,7 +104,7 @@ class WorkbenchController(QObject):
         self.decode_dialog.raise_()
         self.decode_dialog.activateWindow()
 
-    @Slot()
+    @pyqtSlot()
     def show_information(self):
         if self.information_dialog is None:
             self.information_dialog = InformationDialog(self.window)
@@ -129,18 +128,18 @@ class WorkbenchController(QObject):
         self.window.large_preview_button.setEnabled(False)
         self.window.result_badge.setText(tr('等待生成'))
 
-    @Slot()
+    @pyqtSlot()
     def input_changed(self):
         self.reset_result()
         self.update_capacity()
         self.window.set_status(tr('输入已修改 · 请生成新的二维码。'))
 
-    @Slot()
+    @pyqtSlot()
     def mask_changed(self):
         self.reset_result()
         self.window.set_status(tr('掩码设置已修改 · 请重新生成二维码。'))
 
-    @Slot()
+    @pyqtSlot()
     def generate(self):
         self.reset_result()
         try:
@@ -182,7 +181,7 @@ class WorkbenchController(QObject):
         if self.history_dialog is not None and self.history_dialog.isVisible():
             self.history_dialog.refresh()
 
-    @Slot()
+    @pyqtSlot()
     def show_appearance(self):
         if self.appearance_dialog is not None:
             self.appearance_dialog.raise_()
@@ -216,7 +215,7 @@ class WorkbenchController(QObject):
             self.reset_result()
         self.window.set_status(tr('外观设置已应用 · 请重新生成二维码。') if changed else tr('界面设置已应用。'))
 
-    @Slot()
+    @pyqtSlot()
     def show_large_preview(self):
         if self.outcome is None or not self.outcome.successful:
             return
@@ -226,7 +225,7 @@ class WorkbenchController(QObject):
         self.large_preview_dialog = LargePreviewDialog(self.outcome, self.window)
         self.large_preview_dialog.show()
 
-    @Slot()
+    @pyqtSlot()
     def show_history(self):
         if self.history_dialog is None:
             self.history_dialog = HistoryDialog(self.history_store, self.window)
@@ -236,7 +235,7 @@ class WorkbenchController(QObject):
         self.history_dialog.raise_()
         self.history_dialog.activateWindow()
 
-    @Slot()
+    @pyqtSlot()
     def clear(self):
         self.window.text_input.clear()
         self.reset_result()
@@ -244,13 +243,13 @@ class WorkbenchController(QObject):
         self.window.set_status(tr('已清除输入与结果。'))
         self.window.text_input.setFocus()
 
-    @Slot()
+    @pyqtSlot()
     def load_sample(self):
         self.window.text_input.setPlainText(self.window.samples.currentData())
         self.generate()
         self.window.text_input.setFocus()
 
-    @Slot()
+    @pyqtSlot()
     def save_image(self):
         if self.outcome is None or not self.outcome.successful:
             return

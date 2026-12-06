@@ -5,9 +5,9 @@ history.
 """
 
 from math import atan2, ceil, cos, sin
-from PySide6.QtCore import QEvent, QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen, QPolygonF
-from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout
+from PyQt5.QtCore import QEvent, QPointF, QRectF, Qt
+from PyQt5.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen, QPolygonF
+from PyQt5.QtWidgets import QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout
 
 from qr_app.gui.localization import (
     QComboBox, QLabel, QPushButton, QWidget, display, language,
@@ -53,7 +53,10 @@ class StepCanvas(QWidget):
         font.setBold(bold)
         painter.setFont(font)
         painter.setPen(QColor(color))
-        flags = Qt.TextWordWrap | (Qt.AlignCenter if center else Qt.AlignLeft | Qt.AlignTop)
+        # Qt 5 keeps TextFlag and Alignment as distinct enum types; drawText
+        # accepts their combined integer flags.
+        alignment = Qt.AlignCenter if center else Qt.AlignLeft | Qt.AlignTop
+        flags = int(Qt.TextWordWrap) | int(alignment)
         painter.drawText(rect, flags, display(text))
 
     def _paragraph(self, painter, x, y, width, text, *, size=None, color='#333333', bold=False):

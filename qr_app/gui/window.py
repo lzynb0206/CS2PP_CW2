@@ -1,8 +1,8 @@
 """Native workbench layout. User actions are connected in the controller."""
 
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QFontDatabase, QKeySequence
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLayout, QToolTip, QScrollArea, QSizePolicy, QSplitter, QVBoxLayout
+from PyQt5.QtCore import QPoint, Qt
+from PyQt5.QtGui import QFontDatabase, QKeySequence
+from PyQt5.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLayout, QToolTip, QScrollArea, QSizePolicy, QSplitter, QVBoxLayout
 
 from qr_app.core.encoder import DEMO_TEXTS
 from qr_app.gui.controller import WorkbenchController

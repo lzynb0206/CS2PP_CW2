@@ -7,16 +7,16 @@ prevents translating combo labels from invalidating a generated QR code.
 
 from weakref import WeakKeyDictionary
 
-from PySide6 import QtWidgets as W
-from PySide6.QtCore import QObject, Signal, QSignalBlocker
-from PySide6.QtGui import QAction as QtAction
-from shiboken6 import isValid
+from PyQt5 import QtWidgets as W
+from PyQt5.QtCore import QObject, pyqtSignal, QSignalBlocker
+from PyQt5.QtWidgets import QAction as QtAction
+from PyQt5 import sip
 
 from qr_app.i18n import Message, render
 
 
 class Language(QObject):
-    changed = Signal()
+    changed = pyqtSignal()
 
     def __init__(self):
         super().__init__()
@@ -30,7 +30,7 @@ class Language(QObject):
             return
         self.code = code
         for widget, properties in list(self.bindings.items()):
-            if isValid(widget):
+            if not sip.isdeleted(widget):
                 with QSignalBlocker(widget):
                     for (setter, prefix), value in list(properties.items()):
                         getattr(widget, setter)(*prefix, value)

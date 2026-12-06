@@ -7,8 +7,9 @@ from pathlib import Path
 import re
 import sys
 
-from PySide6.QtGui import QColor, QFont, QPalette
-from PySide6.QtWidgets import QApplication
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QColor, QFont, QPalette
+from PyQt5.QtWidgets import QApplication
 
 from qr_app import __version__
 from qr_app.gui.window import MainWindow
@@ -30,7 +31,7 @@ def apply_theme(app: QApplication, large_text: bool = False) -> None:
         QPalette.Mid: "#b8b8b8", QPalette.Dark: "#777777",
         QPalette.Shadow: "#333333", QPalette.Link: "#333333",
         QPalette.LinkVisited: "#666666",
-        QPalette.Accent: "#333333", QPalette.BrightText: "#000000",
+        QPalette.BrightText: "#000000",
     }.items():
         palette.setColor(role, QColor(color))
     palette.setColor(QPalette.Disabled, QPalette.Text, QColor("#aaaaaa"))
@@ -44,6 +45,9 @@ def apply_theme(app: QApplication, large_text: bool = False) -> None:
 
 
 def run_desktop(history_store=None, mask=None, version=None, ecc_level=None) -> int:
+    # Qt 5 requires these before creating QApplication for sharp HiDPI output.
+    QApplication.setAttribute(Qt.AA_EnableHighDpiScaling)
+    QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps)
     app = QApplication([sys.argv[0]])
     app.setApplicationName("QR Workbench")
     app.setApplicationVersion(__version__)
@@ -53,4 +57,4 @@ def run_desktop(history_store=None, mask=None, version=None, ecc_level=None) -> 
     # Let the window manager fit the current screen, including its menu/task bars.
     # Keep normal restore, resize and multi-monitor behaviour available.
     window.showMaximized()
-    return app.exec()
+    return app.exec_()
