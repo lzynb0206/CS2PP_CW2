@@ -1,13 +1,13 @@
 """Bilingual, monochrome walkthrough of the encoder's captured stage values.
 
-Codex-assisted slideshow enhancement. Playback never re-encodes data or writes
+Codex-assisted slideshow enhancement. Navigation never re-encodes data or writes
 history. PNG export paints a complete annotated slide, independent of viewport.
 """
 
 from math import atan2, ceil, cos, sin
 from pathlib import Path
 
-from PySide6.QtCore import QBuffer, QEvent, QIODevice, QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QBuffer, QEvent, QIODevice, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout
 
@@ -217,9 +217,6 @@ class EncodingProcessWidget(QWidget):
         super().__init__(parent)
         self.steps = ()
         self.index = 0
-        self.timer = QTimer(self)
-        self.timer.setInterval(2200)
-        self.timer.timeout.connect(self._advance)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 16, 0, 0)
         layout.setSpacing(12)
@@ -237,12 +234,10 @@ class EncodingProcessWidget(QWidget):
         navigation = QHBoxLayout()
         navigation.setSpacing(10)
         self.previous_button = QPushButton(tr('上一步'))
-        self.play_button = QPushButton(tr('播放'))
         self.next_button = QPushButton(tr('下一步'))
         self.previous_button.clicked.connect(lambda: self.select_step(self.index - 1))
-        self.play_button.clicked.connect(self.toggle_playback)
         self.next_button.clicked.connect(lambda: self.select_step(self.index + 1))
-        for button in (self.previous_button, self.play_button, self.next_button):
+        for button in (self.previous_button, self.next_button):
             navigation.addWidget(button, 1)
         layout.addLayout(navigation)
         footer = QHBoxLayout()
@@ -259,7 +254,6 @@ class EncodingProcessWidget(QWidget):
         self.clear()
 
     def clear(self):
-        self.pause()
         self.steps = ()
         self.index = 0
         self.selector.blockSignals(True)
@@ -287,11 +281,9 @@ class EncodingProcessWidget(QWidget):
             self.message.setToolTip(error)
         self._update_controls()
 
-    def select_step(self, index, *, playing=False):
+    def select_step(self, index):
         if not self.steps or not 0 <= index < len(self.steps):
             return
-        if not playing:
-            self.pause()
         self.index = index
         self.selector.blockSignals(True)
         self.selector.setCurrentIndex(index)
@@ -303,36 +295,11 @@ class EncodingProcessWidget(QWidget):
         self.selector.setEnabled(bool(self.steps))
         self.previous_button.setEnabled(bool(self.steps) and self.index > 0)
         self.next_button.setEnabled(bool(self.steps) and self.index < len(self.steps) - 1)
-        self.play_button.setEnabled(len(self.steps) > 1)
         self.save_button.setEnabled(bool(self.steps))
-
-    def pause(self):
-        self.timer.stop()
-        self.play_button.setText(tr('播放'))
-
-    def toggle_playback(self):
-        if self.timer.isActive():
-            self.pause()
-        elif len(self.steps) > 1:
-            if self.index == len(self.steps) - 1:
-                self.select_step(0)
-            self.play_button.setText(tr('暂停'))
-            self.timer.start()
-
-    def _advance(self):
-        if self.index < len(self.steps) - 1:
-            self.select_step(self.index + 1, playing=True)
-        if self.index == len(self.steps) - 1:
-            self.pause()
-
-    def hideEvent(self, event):
-        self.pause()
-        super().hideEvent(event)
 
     def save_step(self):
         if not self.steps:
             return
-        self.pause()
         step = self.canvas.step
         dialog = QFileDialog(self, tr('保存生成步骤'))
         dialog.setAcceptMode(QFileDialog.AcceptSave)
