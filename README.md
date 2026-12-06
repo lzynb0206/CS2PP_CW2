@@ -1,6 +1,6 @@
 # Python Application Group Project
 
-Teaching reference for CS2PP. Use the five worked examples below to trace how input becomes a QR code.
+Use the five worked examples below to trace how input becomes a QR code.
 
 | Submission information | Value |
 |---|---|
