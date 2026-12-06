@@ -316,11 +316,7 @@
   "选择编码步骤": "Select an encoding step",
   "上一步": "Previous",
   "下一步": "Next",
-  "保存步骤": "Save step",
-  "保存带说明的当前步骤 PNG": "Save the current step as an annotated PNG",
   "{number}. {title}": "{number}. {title}",
   "生成未完成；详情见日志。": "Generation incomplete; see the log.",
-  "保存生成步骤": "Save encoding step",
-  "步骤图片已保存": "Step image saved",
-  "输入文字，点击「生成二维码」，再保存 PNG；载入样例会直接生成。\n「生成过程」可逐步查看并保存步骤图；「图片解码」可恢复原文。": "Enter text, generate a QR code, then save the PNG. Loading a sample generates immediately.\nProcess explains each step and saves slide images; Decode image recovers the original text."
+  "输入文字，点击「生成二维码」，再保存 PNG；载入样例会直接生成。\n「生成过程」可逐步查看编码；「图片解码」可恢复原文。": "Enter text, generate a QR code, then save the PNG. Loading a sample generates immediately.\nProcess explains each encoding step; Decode image recovers the original text."
 }

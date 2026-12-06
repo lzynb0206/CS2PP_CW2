@@ -1,21 +1,18 @@
 """Bilingual, monochrome walkthrough of the encoder's captured stage values.
 
 Codex-assisted slideshow enhancement. Navigation never re-encodes data or writes
-history. PNG export paints a complete annotated slide, independent of viewport.
+history.
 """
 
 from math import atan2, ceil, cos, sin
-from pathlib import Path
-
-from PySide6.QtCore import QBuffer, QEvent, QIODevice, QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPen, QPolygonF
+from PySide6.QtCore import QEvent, QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout
 
 from qr_app.gui.localization import (
-    QComboBox, QFileDialog, QLabel, QMessageBox, QPushButton, QWidget, display, language,
+    QComboBox, QLabel, QPushButton, QWidget, display, language,
 )
 from qr_app.i18n import join_text, message as tr
-from qr_app.services.files import write_bytes
 
 
 class StepCanvas(QWidget):
@@ -196,21 +193,6 @@ class StepCanvas(QWidget):
             tag = tr('采用 / 最低') if selected and index == self.step.best else tr('采用') if selected else tr('最低') if index == self.step.best else ''
             self._text(painter, QRectF(card.x(), card.bottom() - 23, width, 18), tag, size=8, color='#777777', center=True)
 
-    def png_bytes(self):
-        if self.step is None:
-            raise ValueError('No encoding step to export.')
-        image = QImage(1200, 1500, QImage.Format_ARGB32)
-        image.fill(QColor('#ffffff'))
-        painter = QPainter(image)
-        painter.scale(2, 2)
-        self._paint(painter, QRectF(0, 0, 600, 750))
-        painter.end()
-        buffer = QBuffer()
-        buffer.open(QIODevice.WriteOnly)
-        if not image.save(buffer, 'PNG'):
-            raise OSError('Unable to encode the slide as PNG.')
-        return bytes(buffer.data())
-
 
 class EncodingProcessWidget(QWidget):
     def __init__(self, parent=None):
@@ -240,17 +222,11 @@ class EncodingProcessWidget(QWidget):
         for button in (self.previous_button, self.next_button):
             navigation.addWidget(button, 1)
         layout.addLayout(navigation)
-        footer = QHBoxLayout()
         self.message = QLabel()
         self.message.setObjectName('muted')
         self.message.setTextFormat(Qt.PlainText)
         self.message.setWordWrap(True)
-        footer.addWidget(self.message, 1)
-        self.save_button = QPushButton(tr('保存步骤'))
-        self.save_button.setToolTip(tr('保存带说明的当前步骤 PNG'))
-        self.save_button.clicked.connect(self.save_step)
-        footer.addWidget(self.save_button)
-        layout.addLayout(footer)
+        layout.addWidget(self.message)
         self.clear()
 
     def clear(self):
@@ -265,6 +241,7 @@ class EncodingProcessWidget(QWidget):
         self.canvas.set_step(None)
         self.message.clear()
         self.message.setToolTip('')
+        self.message.hide()
         self._update_controls()
 
     def set_steps(self, steps, error=None):
@@ -279,6 +256,7 @@ class EncodingProcessWidget(QWidget):
         if error:
             self.message.setText(tr('生成未完成；详情见日志。'))
             self.message.setToolTip(error)
+            self.message.show()
         self._update_controls()
 
     def select_step(self, index):
@@ -295,26 +273,3 @@ class EncodingProcessWidget(QWidget):
         self.selector.setEnabled(bool(self.steps))
         self.previous_button.setEnabled(bool(self.steps) and self.index > 0)
         self.next_button.setEnabled(bool(self.steps) and self.index < len(self.steps) - 1)
-        self.save_button.setEnabled(bool(self.steps))
-
-    def save_step(self):
-        if not self.steps:
-            return
-        step = self.canvas.step
-        dialog = QFileDialog(self, tr('保存生成步骤'))
-        dialog.setAcceptMode(QFileDialog.AcceptSave)
-        dialog.setFileMode(QFileDialog.AnyFile)
-        dialog.setNameFilter(tr('PNG 图片 (*.png)'))
-        dialog.setDefaultSuffix('png')
-        dialog.selectFile(f'qr_step_{self.index + 1:02}_{self.steps[self.index].key}.png')
-        if dialog.exec() != QFileDialog.Accepted:
-            return
-        # A modal dialog can process input-change signals: never export stale data.
-        if self.canvas.step is not step:
-            return
-        try:
-            write_bytes(Path(dialog.selectedFiles()[0]), self.canvas.png_bytes())
-            self.message.setText(tr('步骤图片已保存'))
-        except (OSError, ValueError) as exc:
-            self.message.setText(tr('保存失败'))
-            QMessageBox.warning(self, tr('保存失败'), tr('无法保存文件，请检查路径和写入权限。\n{p0}', p0=exc))

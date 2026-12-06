@@ -8,7 +8,7 @@ from qr_app.gui.localization import QDialog, QFileDialog, QLabel, QPushButton, Q
 from qr_app.i18n import message as tr
 
 INFORMATION_SECTIONS = (
-    (tr('使用方法'), tr('输入文字，点击「生成二维码」，再保存 PNG；载入样例会直接生成。\n「生成过程」可逐步查看并保存步骤图；「图片解码」可恢复原文。')),
+    (tr('使用方法'), tr('输入文字，点击「生成二维码」，再保存 PNG；载入样例会直接生成。\n「生成过程」可逐步查看编码；「图片解码」可恢复原文。')),
     (tr('数据表示'), tr('文字按 ISO-8859-1 转为字节，再用 Byte Mode 编码成二维码；矩阵中 0 为浅色、1 为深色。\n支持 Version 1/2、L/M/Q/H 纠错，可恢复部分损坏；纠错不等于加密。')),
     (tr('输入处理'), tr('空输入、超出容量或不支持的字符会报错；空格和换行原样保留。\n输入与日志只作为文本显示。修改输入或编码参数后需重新生成。')),
 )
