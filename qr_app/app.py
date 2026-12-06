@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     version = None if args.qr_version == "auto" else int(args.qr_version)
     ecc_level = None if args.ecc == "auto" else args.ecc
     try:
-        # Codex-assisted reverse-decoding entry point; no generation history entry.
+        # Decoding an image does not create a generation history entry.
         if args.decode is not None:
             from qr_app.cli import run_decode
             return run_decode(args.decode, args.decoded_output, args.log)

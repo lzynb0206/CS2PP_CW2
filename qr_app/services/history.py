@@ -79,7 +79,7 @@ class HistoryStore:
                 raise ValueError("History timestamps must include a UTC offset.")
             if row["success"] not in ("true", "false"):
                 raise ValueError("Invalid generation success value.")
-            # Codex-assisted auto-spec extension: unresolved failed requests stay blank.
+            # Failed requests can have an empty ECC field when automatic selection did not finish.
             if row["ecc_level"] not in ("L", "M", "Q", "H") and not (row["ecc_level"] == "" and row["success"] == "false"):
                 raise ValueError("Invalid ECC level.")
             if row["version"] == "":

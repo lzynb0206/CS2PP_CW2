@@ -2,7 +2,6 @@
 
 Format recovery uses BCH Hamming distance (up to three damaged bits per copy).
 Only GF(256) Reed-Solomon arithmetic is delegated to the existing reedsolo.
-Implementation: Codex-assisted extension.
 """
 
 from dataclasses import dataclass

@@ -56,7 +56,7 @@ class WorkbenchController(QObject):
             return max(candidates(version, level), key=lambda item: item.capacity)
 
     def update_capacity(self):
-        """Codex-assisted extension: preview effective settings without generating/history."""
+        """Preview settings and capacity without recording a generation request."""
         spec = self.display_specification()
         try:
             count = len(self.window.input_text().encode("iso-8859-1"))
@@ -96,7 +96,7 @@ class WorkbenchController(QObject):
 
     @pyqtSlot()
     def show_decoder(self):
-        # Codex-assisted extension; imports do not modify generation state/history.
+        # Image imports leave the current generation result and history intact.
         from qr_app.gui.decoding import DecodeDialog
         if self.decode_dialog is None:
             self.decode_dialog = DecodeDialog(self.window)

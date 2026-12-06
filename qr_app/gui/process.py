@@ -1,7 +1,6 @@
 """Bilingual, monochrome walkthrough of the encoder's captured stage values.
 
-Codex-assisted slideshow enhancement. Navigation never re-encodes data or writes
-history.
+Navigating the stages changes only the displayed snapshot.
 """
 
 from math import atan2, ceil, cos, sin

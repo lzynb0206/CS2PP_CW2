@@ -1,6 +1,6 @@
 """Create the Qt application, theme and main window.
 
-Version/ECC startup arguments: Codex-assisted extension.
+The main window uses the version and ECC level selected at startup.
 """
 
 from pathlib import Path

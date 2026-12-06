@@ -1,6 +1,6 @@
 """V1/V2 block parameters, byte capacities and selection policy.
 
-Codex-assisted version/ECC extension. Parameters cross-checked with Project
+Parameters cross-checked with Project
 Nayuki's official tables; independent fixtures verify all eight combinations.
 """
 

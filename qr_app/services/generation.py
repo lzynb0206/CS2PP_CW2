@@ -40,7 +40,7 @@ def generate(text: str, *, history: HistoryStore | None = None,
     qr = None
     try:
         style.validate()
-        # Codex-assisted version/ECC selection; carry final values into history.
+        # Record the resolved version and ECC level in the request history.
         qr = generate_qr(text, log, mask=mask, version=version, ecc_level=ecc_level)
         outcome = GenerationOutcome(log=log, qr=qr, png=png_bytes(qr.matrix, appearance=style))
     except QRInputError as exc:

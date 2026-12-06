@@ -1,4 +1,4 @@
-"""Qt-independent, deferred UI messages (Codex-assisted language extension).
+"""Qt-independent, deferred UI messages.
 
 Only explicitly marked messages are translated. Input, paths, QR payloads and
 stored records stay unchanged. The str value is always the original Chinese

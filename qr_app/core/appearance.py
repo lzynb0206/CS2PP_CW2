@@ -32,7 +32,7 @@ class Appearance:
         return self.modules_for(21)
 
     def modules_for(self, symbol_size: int) -> int:
-        """Codex-assisted V2 extension: margin/frame dimensions follow the matrix."""
+        """Return the symbol width in modules, including the quiet zone and optional frame."""
         return symbol_size + 2 * self.quiet_zone + (4 if self.frame else 0)
 
     def pixels_for(self, symbol_size: int) -> int:

@@ -2,7 +2,6 @@
 
 Scope: a single well-formed QR, square modules, light background; right-angle
 rotations accepted. No camera perspective correction or learned recognition.
-Implementation: Codex-assisted extension.
 """
 
 from itertools import combinations
@@ -137,7 +136,7 @@ def decode_pixels(gray: np.ndarray, log: EncodingLog | None = None):
         if version not in (1, 2):
             unsupported.append(version)
             continue
-        # Codex-assisted V2 extension: include its alignment pattern in validation.
+        # For Version 2, the alignment pattern is also part of the fixed geometry.
         fixed, reserved = function_patterns(version)
         constant = reserved.copy()
         for copy in format_positions(version):

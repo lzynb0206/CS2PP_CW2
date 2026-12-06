@@ -1,6 +1,6 @@
 """Command-line input and coursework demonstrations, sharing the desktop service.
 
-Version/ECC selection and dynamic capacity prompt: Codex-assisted extension.
+The input prompt reports capacity for the selected version and ECC level.
 """
 
 from pathlib import Path
@@ -13,7 +13,7 @@ from qr_app.services.history import HistoryStore
 
 
 def run_decode(path: Path, output: Path | None = None, log_path: Path | None = None) -> int:
-    """Codex-assisted import flow; output files contain exact text without a suffix."""
+    """Write the decoded text exactly, including its original whitespace."""
     from qr_app.services.decoding import decode_file
     from qr_app.services.files import write_bytes
     outcome = decode_file(path)

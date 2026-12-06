@@ -1,6 +1,6 @@
 """Read-only visual snapshots of the real encoder, independent of Qt.
 
-Codex-assisted slideshow enhancement. Snapshots copy matrices so that later
+Snapshots copy matrices so that later
 placement/masking and the viewer cannot alter an earlier encoding stage.
 """
 

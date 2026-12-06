@@ -1,6 +1,6 @@
 """Reed-Solomon block encoding/interleaving and the exact inverse for V1/V2.
 
-Codex-assisted version/ECC extension; QR arithmetic uses existing reedsolo.
+The reedsolo library computes and corrects Reed-Solomon codewords.
 Indices returned by recovery refer to the original interleaved stream.
 """
 

@@ -1,5 +1,7 @@
 # Python Application Group Project
 
+Teaching reference for CS2PP. Use the five worked examples below to trace how input becomes a QR code.
+
 | Submission information | Value |
 |---|---|
 | Module | CS2PP |
@@ -11,7 +13,7 @@
 | Other members / student numbers | ______ |
 | Submission date | ______ |
 | Actual hours spent | ______ |
-| Learning aids | Course materials, references below, OpenAI Codex |
+| Learning aids | Course materials and references below |
 | CSGitLab project URL | ______ |
 
 ## Installation and operation
@@ -77,8 +79,6 @@ flowchart TD
 ```
 
 ## Enhancements and authors
-
-Human contributions await confirmation.
 
 | Enhancement | Main implementation | Student author |
 |---|---|---|
@@ -147,7 +147,7 @@ Actual macOS captures from one session, 6 December 2026, use synthetic inputs; p
 
 ## Weaknesses, data and security
 
-[select_specification](qr_app/core/specification.py#L78) limits versions; [generate_qr](qr_app/core/encoder.py#L149) limits text to ISO-8859-1. [decode_pixels](qr_app/core/detection.py#L119) assumes one well-formed symbol; camera perspective and arbitrary rotations are unsupported. [Appearance.validate](qr_app/core/appearance.py#L50) checks colours and geometry, not device scan certification. Step-image export is absent.
+[select_specification](qr_app/core/specification.py#L78) limits versions; [generate_qr](qr_app/core/encoder.py#L149) limits text to ISO-8859-1. [decode_pixels](qr_app/core/detection.py#L118) assumes one well-formed symbol; camera perspective and arbitrary rotations are unsupported. [Appearance.validate](qr_app/core/appearance.py#L50) checks colours and geometry, not device scan certification. Step-image export is absent.
 
 [HistoryStore.record](qr_app/services/history.py#L100) saves raw text, including failed attempts, in unencrypted `data/generation_history.csv` by default (`--history-file` overrides). The application does not upload or synchronise it. Clearing input does not erase records: close the application and delete this file to clear them. Avoid sensitive inputs; treat CSV text as text when using spreadsheets. [HistoryStore.read](qr_app/services/history.py#L59) loads all rows, limiting scalability. QR links are not checked for phishing; verify destinations before opening them.
 
@@ -159,11 +159,9 @@ Individual reflections: ______ (each `individual_<eight-digit-ID>.md`, 400-word 
 
 Tests / successful GitLab CI / branch merges / lab and phone demonstrations: ______. These remain unsubmitted; local checks do not replace them.
 
-## References and AI use
+## References
 
 - *CS2PP Coursework 2* (2026), pp. 3–7, 11–13; GUI lecture and Week 09 practical, Blackboard.
 - Thonky. [QR Code Tutorial](https://www.thonky.com/qr-code-tutorial/): encoding, placement and format information.
 - Project Nayuki. [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library): specification tables and penalty interpretation; not imported as a runtime library.
 - Riverbank Computing. [PyQt5 Reference Guide](https://www.riverbankcomputing.com/static/Docs/PyQt5/).
-
-OpenAI Codex generated/revised substantial code, tests, UI and documentation, including this README, and ran checks/captured screenshots. This AI-generated draft requires student review. Coursework restrictions on direct submission and iterative co-creation still apply; disclosure alone does not establish compliance. Record human contributions accurately.

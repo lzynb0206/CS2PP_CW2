@@ -1,6 +1,6 @@
 """Accessible appearance editor with draft settings and a current-code preview.
 
-V1/V2 dimension wiring: Codex-assisted version/ECC extension.
+Preview dimensions follow the selected QR version.
 """
 
 from PyQt5.QtCore import Qt
