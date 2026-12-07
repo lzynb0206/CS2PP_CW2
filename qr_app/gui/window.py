@@ -260,6 +260,8 @@ class MainWindow(QMainWindow):
         self.tabs.tabBar().setExpanding(False)
         details_title = label('Details', "sectionTitle")
         log_layout.addWidget(details_title)
+        self.process = EncodingProcessWidget()
+        self.tabs.addTab(self.process, 'Process')
         self.trace = QPlainTextEdit()
         self.trace.setReadOnly(True)
         self.trace.setPlaceholderText('After generation, view data encoding, error correction, masks and each matrix step here.')
@@ -281,9 +283,6 @@ class MainWindow(QMainWindow):
             self.tabs.addTab(page, title)
         self.mask_scores = MaskScoresWidget()
         self.tabs.addTab(self.mask_scores, 'Mask scores')
-        self.process = EncodingProcessWidget()
-        self.tabs.addTab(self.process, 'Process')
-        self.tabs.setCurrentWidget(self.process)
         log_layout.addWidget(self.tabs)
         output_splitter.addWidget(log_panel)
         # Give the QR and encoding details independent full-height columns.
