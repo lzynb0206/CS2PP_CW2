@@ -176,19 +176,15 @@ Two [regression tests](tests/test_history_and_demos.py) check concurrent history
 
 ## Reflection and submission links
 
-Group reflection (`group_reflection.md`, 300-word limit): ______
+[Group reflection](group_reflection.md) — teamwork, integration and effort weights (300-word limit).
 
-Individual reflections (400-word limit each) contain test evidence. Each member still needs to complete their personal account and demonstration. A permitted private-repository link may be used instead.
+Individual reflections (400-word limit each) cover code summaries, design exploration, integration, usage, idiomatic Python, challenges and annotated demonstrations.
 
 - [Lu Zhengyang](individual_33803834.md)
 - [Fan Zhicheng](individual_33803792.md)
 - [Ge Runqin](individual_33803846.md)
 - [Wan Chen](individual_33804466.md)
 - [Wang Yuheng](individual_33804474.md)
-
-Successful school GitLab pipeline: ______
-
-Individual branch merges: ______
 
 ## References
 
