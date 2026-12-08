@@ -1,20 +1,24 @@
-# Python Application Group Project
+# QR Workbench
 
-Use the five worked examples below to trace how input becomes a QR code.
+Generate a QR code from text or recover text from a QR image. The five worked examples below trace the encoding process.
 
 | Submission information | Value |
 |---|---|
 | Module | CS2PP |
-| Assignment | Python Application Group Project — QR Application: CLI, GUI and Extensions |
-| Group | 6; full Blackboard group code: ______ |
-| Author | Lu Zhengyang |
-| UoR student number | 3380384 — supplied number has seven digits; confirm the required eight-digit ID |
-| NUIST student number | 202483710010 |
-| Other members / student numbers | ______ |
-| Submission date | ______ |
-| Actual hours spent | ______ |
+| Assignment report Title | Python Application Group Project |
+| Group | Group-06 (CS2PPNU) |
+| Date of submission | 2026.12.8 |
+| Actual hours spent | 110 person-hours across five group members |
 | Learning aids | Course materials and references below |
-| CSGitLab project URL | ______ |
+| CSGitLab project URL | <https://csgitlab.reading.ac.uk/cs2ppnu/group-06/cs2pp_cw> |
+
+| Project authors | UoR student number | NUIST student number |
+|---|---|---|
+| Lu Zhengyang | 33803834 | 202483710010 |
+| Fan Zhicheng | 33803792 | 202483710044 |
+| Ge Runqin | 33803846 | 202483710048 |
+| Wan Chen | 33804466 | 202483710065 |
+| Wang Yuheng | 33804474 | 202483710068 |
 
 ## Installation and operation
 
@@ -40,7 +44,7 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-[requirements.txt](requirements.txt) pins NumPy, reedsolo, matplotlib, pandas and PyQt5; pip installs dependencies. This separate environment differs from the course's Anaconda 2025.12-2 setup. Lab-PC validation remains pending.
+[requirements.txt](requirements.txt) pins NumPy, reedsolo, matplotlib, pandas and PyQt5; pip installs dependencies. This separate environment differs from the course's Anaconda 2025.12-2 setup.
 
 Enter text and generate, or load a sample. Save PNG exports the result. Input/settings changes invalidate old output. Defaults select the smallest fitting version, lowest fitting ECC and lowest-penalty mask; manual selections remain fixed. ISO-8859-1 byte mode preserves whitespace, permits up to 7–32 bytes depending on settings, and rejects unsupported characters or excess length.
 
@@ -78,16 +82,15 @@ flowchart TD
     T --> UI
 ```
 
-## Enhancements and authors
+## Enhancements and team contributions
 
-| Enhancement | Main implementation | Student author |
-|---|---|---|
-| V1/V2 and L/M/Q/H | [specification](qr_app/core/specification.py), [codewords](qr_app/core/codewords.py) | ______ |
-| Eight masks and four penalties | [masking](qr_app/core/masking.py) | ______ |
-| Annotated encoding stages | [steps](qr_app/core/steps.py), [process view](qr_app/gui/process.py) | ______ |
-| Accessible appearance | [appearance](qr_app/core/appearance.py), [editor](qr_app/gui/appearance.py) | ______ |
-| Persistent history and analytics | [history service](qr_app/services/history.py), [charts](qr_app/gui/history.py) | ______ |
-| Image-to-text decoding | [detection](qr_app/core/detection.py), [decoder](qr_app/core/decoder.py) | ______ |
+| Member | Share | Work completed |
+|---|---:|---|
+| Lu Zhengyang | 50% | Led [QR image detection](qr_app/core/detection.py) and [decoding](qr_app/core/decoder.py). Coordinated module dependencies, milestones and end-to-end checks. Contributed to version and error correction level selection, [codeword recovery](qr_app/core/codewords.py), and verification of the eight masks and four penalty rules. |
+| Fan Zhicheng | 12.5% | Implemented [V1/V2 and L/M/Q/H selection](qr_app/core/specification.py), including capacity checks and block layout. With Lu Zhengyang, tested capacity boundaries and checked that decoding recovered the selected version and error correction level. |
+| Ge Runqin | 12.5% | Implemented [mask scoring](qr_app/core/masking.py) and the [score table](qr_app/gui/masks.py). With Lu Zhengyang, checked all four penalty rules, automatic selection of the lowest-scoring mask and manual mask selection. |
+| Wan Chen | 12.5% | Connected the [CLI](qr_app/cli.py) and [GUI](qr_app/gui/controller.py) to the same [generation service](qr_app/services/generation.py). Implemented [persistent history](qr_app/services/history.py) and [usage charts](qr_app/gui/history.py). Verified that both interfaces produced the same matrix for the same settings and input, and that each request was recorded once. |
+| Wang Yuheng | 12.5% | Built the [eight-step Process view](qr_app/gui/process.py) with annotated [snapshots](qr_app/core/steps.py) and manual navigation. Implemented [accessible QR appearance settings](qr_app/gui/appearance.py) and checked snapshot order, contrast, quiet zones and [PNG export dimensions](qr_app/core/render.py). |
 
 ## Programming paradigms
 
@@ -129,7 +132,7 @@ python main.py --demo --qr-version 1 --ecc L --mask 0 --demo-dir evidence/demos 
 | `From α to ɷ...` | [4](evidence/demos/demo_4.txt) | Unsupported character; partial trace retained |
 | `Sugarplum_Fairy_Nightmare` | [5](evidence/demos/demo_5.txt) | 25 bytes exceed V1-L capacity; partial trace retained |
 
-These macOS captures use sample inputs; phone/lab-PC verification remains pending.
+These macOS screenshots use sample inputs.
 
 ![V2-Q, manually selected mask 0, and annotated mask application](evidence/screenshots/workbench.png)
 
@@ -151,15 +154,41 @@ The [Information window](evidence/screenshots/information-en.png) explains input
 
 [HistoryStore.record](qr_app/services/history.py#L107) saves raw text, including failed attempts, in unencrypted `data/generation_history.csv` by default (`--history-file` overrides). The application does not upload or synchronise it. Clearing input does not erase records: close the application and delete this file to clear them. Avoid sensitive inputs; treat CSV text as text when using spreadsheets. [HistoryStore.read](qr_app/services/history.py#L66) loads all rows, limiting scalability. QR links are not checked for phishing; verify destinations before opening them.
 
+## Tests and GitLab CI
+
+Run these checks in the project environment:
+
+```sh
+python -m pip install ruff==0.15.1
+python -m ruff check --no-cache main.py qr_app tests
+python -m unittest discover -v
+```
+
+[GitLab CI](.gitlab-ci.yml) runs lint, then the test suite. The GUI tests use Qt offscreen and temporary files.
+
+| Interaction | Expected result |
+|---|---|
+| [Load a sample](tests/test_workbench.py#L39) | One click previews a QR code. Its exported PNG decodes to the selected text, V2/Q and mask 5. History gains one entry. |
+| [Edit generated input](tests/test_workbench.py#L60) | Editing clears the preview and encoding details, disables export and preserves history. Generating again exports the new text. |
+| [Apply a low-contrast colour](tests/test_workbench.py#L84) | Light grey on white disables Apply and clears the draft preview. Darkening the modules restores the preview and enables Apply. |
+
+Two [regression tests](tests/test_history_and_demos.py) check concurrent history writes and cleanup of obsolete demo images.
+
 ## Reflection and submission links
 
-Group reflection: ______ (`group_reflection.md`, 300-word limit).
+Group reflection (`group_reflection.md`, 300-word limit): ______
 
-Individual reflections: ______ (each `individual_<eight-digit-ID>.md`, 400-word limit; or a permitted private-repository link).
+Individual reflections (400-word limit each) contain test evidence. Each member still needs to complete their personal account and demonstration. A permitted private-repository link may be used instead.
 
-Run `python -m unittest` to check [concurrent history writes and repeated demo runs](tests/test_history_and_demos.py).
+- [Lu Zhengyang](individual_33803834.md)
+- [Fan Zhicheng](individual_33803792.md)
+- [Ge Runqin](individual_33803846.md)
+- [Wan Chen](individual_33804466.md)
+- [Wang Yuheng](individual_33804474.md)
 
-Successful GitLab CI / branch merges / lab and phone demonstrations: ______.
+Successful school GitLab pipeline: ______
+
+Individual branch merges: ______
 
 ## References
 
