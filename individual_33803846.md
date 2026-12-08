@@ -5,23 +5,23 @@
 ## i. Code summary
 
 - Enhancement: eight masks and four penalty rules.
-- Modules, attributed in README: [masking.py](qr_app/core/masking.py), [masks.py](qr_app/gui/masks.py).
+- Modules: [masking.py](qr_app/core/masking.py), [masks.py](qr_app/gui/masks.py).
 - Key functions: `mask_pattern`, `apply_mask`, `score_matrix`, `best_mask`.
 - Purpose: select the lowest-penalty mask or preserve a manual choice.
-- Dependencies: NumPy, dataclasses; consumed by encoder and score display.
+- Dependencies: NumPy, dataclasses; used by encoder and score display.
 - Limitations: `best_mask` requires nonempty, valid score objects.
 
 ## ii. Design and exploration
 
-Commit `52b0318` on 12 November replaced the fixed-mask-only workflow with eight candidates. Each candidate receives its own format information before scoring. Otherwise the scored matrix would differ from the displayed symbol.
+Moving beyond a fixed mask required eight candidate matrices. Exploring scoring order showed that each candidate must receive its own format information before evaluation; otherwise the scored matrix differs from the final symbol.
 
-The difficult distinction is between changing data cells and preserving functional patterns. `apply_mask` copies the matrix and excludes reserved cells. N3 additionally uses run ratios and exterior light space; treating it as a simple fixed substring would miss the implemented scoring convention.
+`apply_mask` copies the input and changes only unreserved cells. This preserves functional patterns and prevents one candidate from changing another. N3 required particular attention to run ratios and exterior light space: a fixed substring search would not express the implemented rule.
 
-The score table makes the tradeoff observable: automatic mode minimises the total, while manual mode deliberately preserves a potentially worse choice. Correct decoding is therefore necessary but does not prove penalty calculations are correct.
+I worked with Lu Zhengyang to check the four penalties, automatic minimum selection and manual selection. The score table exposes this distinction: manual mode can intentionally retain a higher-scoring mask. Successful decoding therefore cannot establish correct penalty calculations.
 
 ## iii. Integration
 
-[generate_qr](qr_app/core/encoder.py#L248) constructs candidates, calls `score_matrix`, then `best_mask`. Its result carries component scores to the GUI and history, avoiding a second independent GUI calculation.
+[generate_qr](qr_app/core/encoder.py#L248) constructs candidates, calls `score_matrix`, then `best_mask`. Returned scores feed the GUI, while the selected mask enters history. Reusing the encoder's scores avoids a separate GUI calculation that could disagree.
 
 ## iv. Key-function example
 
@@ -43,18 +43,20 @@ From [best_mask](qr_app/core/masking.py#L102):
 return min(scores, key=lambda score: (score.total, score.mask)).mask
 ```
 
-The tuple key expresses both ordering rules in one place, avoiding separate mutable minimum and tie-tracking variables.
+The tuple key expresses both ordering rules together, avoiding separate mutable variables for minimum tracking and tie handling.
 
-## vi. Challenges and revision
+## vi. Challenges and lessons
 
-Reference fixtures were removed in cleanup `144abfa`. If revising this enhancement, I would restore independent score fixtures and targeted N1-N4 boundary tests, especially N3 borders and N4 thresholds. A successful manual-mask round trip cannot detect every scoring error.
+The main challenge was keeping candidate construction, scoring and final output consistent while protecting reserved cells. I learned to separate masking formulas, fixed-pattern preservation, individual penalties and selection policy during validation.
+
+Small cases with known expected scores and independent references are especially valuable for N3 boundaries and N4 thresholds. A correct manual-mask round trip checks agreement between masking and format information, but cannot replace those targeted checks or establish optimal selection.
 
 ## Demonstration and verification
 
 ![Eight-mask comparison](evidence/screenshots/mask-scores.png)
 
-For the pictured V2/Q example, manual mask 0 scores 1228; mask 7 is lowest at 1156. All four components remain visible.
+For this V2/Q example, manual mask 0 scores 1228; mask 7 is lowest at 1156. All four components remain visible.
 
-[Sample loading](tests/test_workbench.py#L39) verifies mask 5 and recovered text, testing agreement between format bits and masking.
+[Sample loading](tests/test_workbench.py#L39) checks mask 5 and recovered text, providing integration coverage.
 
-[CI configuration](.gitlab-ci.yml) defines lint and unit-test jobs. Local checks passed Ruff and all five tests.
+[CI](.gitlab-ci.yml) defines lint and test jobs; local Ruff and all five tests passed.

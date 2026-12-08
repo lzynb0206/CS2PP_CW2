@@ -86,7 +86,7 @@ flowchart TD
 
 | Member | Share | Work completed |
 |---|---:|---|
-| Lu Zhengyang | 50% | Led [QR image detection](qr_app/core/detection.py) and [decoding](qr_app/core/decoder.py). Coordinated module dependencies, milestones and end-to-end checks. Contributed to version and error correction level selection, [codeword recovery](qr_app/core/codewords.py), and verification of the eight masks and four penalty rules. |
+| Lu Zhengyang | 50% | Led [QR image detection](qr_app/core/detection.py) and [decoding](qr_app/core/decoder.py). As group leader, coordinated module dependencies, milestones, integration and end-to-end checks. Contributed to version and error correction level selection, [codeword recovery](qr_app/core/codewords.py), and verification of the eight masks and four penalty rules. |
 | Fan Zhicheng | 12.5% | Implemented [V1/V2 and L/M/Q/H selection](qr_app/core/specification.py), including capacity checks and block layout. With Lu Zhengyang, tested capacity boundaries and checked that decoding recovered the selected version and error correction level. |
 | Ge Runqin | 12.5% | Implemented [mask scoring](qr_app/core/masking.py) and the [score table](qr_app/gui/masks.py). With Lu Zhengyang, checked all four penalty rules, automatic selection of the lowest-scoring mask and manual mask selection. |
 | Wan Chen | 12.5% | Connected the [CLI](qr_app/cli.py) and [GUI](qr_app/gui/controller.py) to the same [generation service](qr_app/services/generation.py). Implemented [persistent history](qr_app/services/history.py) and [usage charts](qr_app/gui/history.py). Verified that both interfaces produced the same matrix for the same settings and input, and that each request was recorded once. |
@@ -178,7 +178,7 @@ Two [regression tests](tests/test_history_and_demos.py) check concurrent history
 
 [Group reflection](group_reflection.md) — teamwork, integration and effort weights (300-word limit).
 
-Individual reflections (400-word limit each) cover code summaries, design exploration, integration, usage, idiomatic Python, challenges and annotated demonstrations.
+Individual reflections (400-word limit each) cover code summaries, design exploration, integration, usage, idiomatic Python, technical challenges, lessons learned and annotated demonstrations.
 
 - [Lu Zhengyang](individual_33803834.md)
 - [Fan Zhicheng](individual_33803792.md)

@@ -4,22 +4,22 @@
 
 ## i. Code summary
 
-- Enhancement: QR image decoding.
-- Modules, attributed in README: [detection.py](qr_app/core/detection.py), [decoder.py](qr_app/core/decoder.py).
+- Enhancement: QR image detection and decoding.
+- Modules: [detection.py](qr_app/core/detection.py), [decoder.py](qr_app/core/decoder.py).
 - Key functions: `decode_pixels`, `decode_matrix`, `read_format`.
-- Purpose: recover original text from a supported QR image.
-- Dependencies: NumPy, shared QR geometry/masks/specifications, reedsolo recovery; called through `services.decoding`.
-- Limitations: perspective, arbitrary rotations, mirrored images and damaged fixed patterns.
+- Purpose: recover text and diagnostics from supported images.
+- Dependencies: NumPy, shared geometry/masks/specifications, reedsolo and `services.decoding`.
+- Limitations: V1/V2 Latin-1 byte mode; perspective, arbitrary rotations, mirrored images and damaged fixed patterns are unsupported.
 
 ## ii. Design and exploration
 
-The recorded implementation began with V1-L decoding (`7e40adf`, 15 November), then expanded alongside V1/V2 and L/M/Q/H support (`5046c8d`). This exposed a dependency: decoding must recover the actual specification rather than assume the original 21-by-21 layout.
+As group leader, I coordinated dependencies, milestones, integration and end-to-end checks. Alongside leading detection and decoding, I contributed to version/ECC selection, codeword recovery and verification of all eight masks and four penalties.
 
-The design separates image loading, grid detection, format recovery and payload parsing. Each stage retains diagnostics, so an unreadable image can be distinguished from unsupported encoding or failed correction. Comparing both format copies avoids accepting contradictory headers. Reusing encoder geometry improves integration but risks matching encoder/decoder mistakes; an internal round trip alone is insufficient independent verification.
+Expanding beyond V1-L required recovering the actual specification. I separated image loading, grid detection, format recovery, codeword correction and payload parsing. Stage diagnostics distinguish geometry failures from correction failures; comparing both format copies rejects contradictory headers. With Fan Zhicheng, I checked byte-capacity boundaries and recovered version/ECC metadata. With Ge Runqin, I checked mask selection against all four penalties. Codeword recovery also required matching extraction, block layout and correction to the selected specification.
 
 ## iii. Integration
 
-The GUI's [image-loading action](qr_app/gui/decoding.py#L176) calls `decode_file(path)`, which loads pixels and calls `decode_pixels`. The result supplies text, matrix and diagnostics without adding a generation-history entry.
+The GUI's [image-loading action](qr_app/gui/decoding.py#L176) and CLI use `decode_file(path)`, which loads pixels and calls `decode_pixels`. Results supply text, metadata and diagnostics without recording a generation request. Integration checks compare selected settings with generated, exported and decoded results and history.
 
 ## iv. Key-function example
 
@@ -33,7 +33,7 @@ result = decode_pixels(gray)
 print(result.text)  # known
 ```
 
-Given a supported grayscale raster, `decode_pixels` returns decoded text and metadata, or raises a descriptive decoding error.
+Given a supported grayscale raster, `decode_pixels` returns text and metadata or raises a descriptive decoding error.
 
 ## v. Idiomatic Python
 
@@ -44,11 +44,13 @@ candidates = [(level, mask) for level in "LMQH" for mask in range(8)
               if (value ^ format_bits(level, mask)).bit_count() <= 3]
 ```
 
-The comprehension directly expresses candidate generation and filtering; `bit_count()` avoids a manual bit-counting loop.
+The comprehension expresses candidate generation and filtering directly; `bit_count()` replaces a manual counting loop.
 
-## vi. Challenges and revision
+## vi. Challenges and lessons
 
-Separating geometry failure from correctable payload damage is essential. If revising this enhancement, I would restore independent reference fixtures removed in cleanup, test malformed inputs and correction limits, and retain strict scope errors before adding perspective handling.
+Specification changes affect capacity, codewords and layout across modules. Coordination therefore requires understanding data flow and checking every affected interface. Shared specifications and result structures reduce duplicated logic.
+
+Round trips demonstrate agreement, but cannot independently prove penalty scoring or exclude shared mistakes. This taught me to separate module-rule checks, cross-module consistency and independent reference validation. Clear ownership and communication about interface changes make coordination concrete; malformed inputs and correction limits need explicit coverage.
 
 ## Demonstration and verification
 
@@ -56,6 +58,6 @@ Separating geometry failure from correctable payload damage is essential. If rev
 
 The screenshot recovers `QR coursework`: V2/Q, mask 0, 13 bytes, zero corrected codewords.
 
-[Sample export/decode](tests/test_workbench.py#L39) checks text/version/ECC/mask; [input editing](tests/test_workbench.py#L60) rejects stale exports. Neither proves arbitrary-image decoding.
+[Export/decode](tests/test_workbench.py#L39) checks text/version/ECC/mask; [input editing](tests/test_workbench.py#L60) prevents stale exports. Neither establishes arbitrary-image reliability.
 
-[CI configuration](.gitlab-ci.yml) defines lint and unit-test jobs. Local checks passed Ruff and all five tests.
+[CI](.gitlab-ci.yml) defines lint and test jobs; local Ruff and all five tests passed.

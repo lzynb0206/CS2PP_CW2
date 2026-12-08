@@ -2,9 +2,9 @@
 
 ## Meetings, communication and roles
 
-We discussed the project online and face to face in Mingde Building. Lu Zhengyang coordinated integration and decoding; Fan Zhicheng focused on version/ECC selection; Ge Runqin on masks; Wan Chen on history/analytics; and Wang Yuheng on the process walkthrough, with additional appearance work. No member failed to supply their module, and no contact difficulty was reported.
+We discussed progress and technical problems online and face to face in Mingde Building. As group leader, Lu Zhengyang coordinated tasks, dependencies, integration and end-to-end checks. He led detection and decoding and contributed to version/ECC selection, codeword recovery and verification of all eight masks and four penalties. Fan Zhicheng developed specification selection; Ge Runqin developed masking and scoring; Wan Chen connected CLI/GUI generation, history and analytics; Wang Yuheng developed the process walkthrough and appearance settings.
 
-All members' effort weights are 100%. The workload shares in README measure distribution of work, not whether members fulfilled their responsibilities.
+No member failed to supply their module, and we experienced no contact difficulties. Effort weights reflect fulfilment of responsibilities; README workload shares describe the distribution of work.
 
 | Member | Effort weight |
 |---|---:|
@@ -14,14 +14,14 @@ All members' effort weights are 100%. The workload shares in README measure dist
 | Wan Chen | 100% |
 | Wang Yuheng | 100% |
 
-## Exploration and integration
+## Code exploration and integration
 
-The development record shows incremental delivery: history and masks on 12 November, decoding and version/ECC support on 15 November, then visual steps on 5 December. These are implementation dates.
+Expanding V1-L exposed dependencies beyond matrix size: capacity, ECC allocation, alignment patterns and remainder bits also changed. Centralised specifications kept generation and decoding consistent. We organised integration around these shared parameters, one generation service and snapshots of actual encoding states. Planning followed module dependencies: shared rules first, then service integration and interface checks.
 
-Shared specifications connected encoding and decoding; one generation service connected CLI/GUI requests to history. Visual snapshots then reused actual encoding states. These boundaries helped integrate features, but shared helpers also meant matching mistakes could escape internal round-trip tests.
+Exploring complete workflows exposed further issues. Input changes must invalidate the previous QR and all eight explanatory steps. Overlapping history writes required locking the entire read-modify-write operation, rather than protecting only file replacement.
 
-Commit `ec54495` records a concrete problem: overlapping history writes could be rejected, while failed repeat demonstrations retained obsolete images. Waiting for the lock and removing stale output addressed both cases. This showed why testing one successful request was insufficient for integration.
+Mask verification revealed another distinction: successful decoding does not prove correct penalty scores. Shared encoder/decoder helpers can also conceal matching mistakes.
 
-## Reflection and future practice
+## Lessons
 
-Cleanup removed reference fixtures, and interface simplification removed step-image export. These changes made the repository smaller but reduced verification coverage and functionality. Future planning should track requirements alongside proposed deletions, preserve independent tests, agree interfaces before parallel development, and review the complete application after every merge. We should also retain dated discussion notes and identifiable branch-review records, so collaboration is evidenced as clearly as functionality.
+A working module does not establish a reliable application. Clear interfaces and dependency checks support integration; validation needs separate coverage of module rules, complete user workflows and independent reference results. Boundary inputs and failure paths deserve explicit attention. Interface simplification also needs a requirements check so explanatory detail and useful export facilities are preserved.
