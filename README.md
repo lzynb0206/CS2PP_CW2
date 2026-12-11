@@ -7,7 +7,7 @@ Generate a QR code from text or recover text from a QR image. The five worked ex
 | Module | CS2PP |
 | Assignment report Title | Python Application Group Project |
 | Group | Group-06 (CS2PPNU) |
-| Date of submission | 2026.12.8 |
+| Date of submission | 2026.12.12 |
 | Actual hours spent | 110 person-hours across five group members |
 | Learning aids | Course materials and references below |
 | CSGitLab project URL | <https://csgitlab.reading.ac.uk/cs2ppnu/group-06/cs2pp_cw> |
@@ -173,6 +173,8 @@ python -m unittest discover -v
 | [Apply a low-contrast colour](tests/test_workbench.py#L84) | Light grey on white disables Apply and clears the draft preview. Darkening the modules restores the preview and enables Apply. |
 
 Two [regression tests](tests/test_history_and_demos.py) check concurrent history writes and cleanup of obsolete demo images.
+
+The [verified pipeline](https://csgitlab.reading.ac.uk/cs2ppnu/group-06/cs2pp_cw/-/pipelines/9326) passed Ruff and all 20 tests on Python 3.13.9. The 15 additional tests cover [decoding](tests/test_decoding.py), [capacity](tests/test_specification.py), [mask penalties](tests/test_masking.py), [history](tests/test_history.py) and [walkthrough navigation](tests/test_steps.py).
 
 ## Reflection and submission links
 

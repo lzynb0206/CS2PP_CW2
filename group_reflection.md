@@ -2,7 +2,7 @@
 
 ## Meetings, communication and roles
 
-We discussed progress and technical problems online and face to face in Mingde Building. Lu Zhengyang led image detection and decoding, contributed to developing version/ECC selection, codeword recovery, eight masks and four penalty rules, and coordinated responsibilities, dependencies and integration as group leader.
+We met on 25 November, 2 December and 8 December 2026. We discussed progress and technical problems both online and in person at Mingde Building. Lu Zhengyang led image detection and decoding, contributed to developing version/ECC selection, codeword recovery, eight masks and four penalty rules, and coordinated responsibilities, dependencies and integration as group leader.
 
 Fan Zhicheng primarily developed specification selection and capacity handling; Ge Runqin developed masking and scoring; Wan Chen developed shared generation, history and analytics; Wang Yuheng developed the process walkthrough and appearance settings. We combined individual responsibilities with joint development and integration. No member failed to supply their module, and we experienced no contact difficulties.
 

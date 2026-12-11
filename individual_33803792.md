@@ -13,11 +13,9 @@
 
 ## ii. Design and exploration
 
-I primarily developed specification parameters, capacity calculations and selection logic. Extending V1-L changed ECC allocation, alignment patterns and remainder bits as well as matrix size. Centralising parameters in an immutable object gave the modules a shared definition.
+I developed the version and error correction selection logic. Moving from V1 to V2 changed the alignment pattern, remainder bits and codeword allocation. I kept these parameters together in an immutable `QRSpecification` so the encoder and capacity display could use the same values.
 
-While developing selection and capacity handling with Lu Zhengyang, I accounted for the twelve bits occupied by mode and length. Available data codewords therefore cannot all hold user text.
-
-Automatic selection chooses the smallest fitting version and lowest fitting ECC; manual restrictions remain fixed. An 18-byte input selects V2-L automatically but fails under explicit V1-L settings.
+V1-L offers 19 data codewords, but the mode and length fields take 12 bits. That leaves room for 17 whole bytes of text. I used this boundary to separate automatic selection from manual restrictions. At 18 bytes the automatic setting selects V2-L, while an explicit V1-L request reports a capacity error.
 
 ## iii. Integration
 
@@ -48,9 +46,9 @@ The computed property provides natural attribute access while deriving capacity 
 
 ## vi. Lessons
 
-I learned why matrix size alone cannot determine text capacity: functional patterns, error correction and headers also occupy space. Using these definitions across modules helped me consider how each parameter affects the wider application. Shared definitions made their relationships clearer.
+I learnt that a short message can hide a capacity error. Testing the exact limit and one byte over showed whether I had allowed for the header.
 
-I also learned to test exact capacity, one byte beyond it and manual restrictions separately. These cases explain correctness better than several short successful inputs. Clear rejection preserves the user's intended settings.
+A more useful error message could suggest the smallest version that fits while keeping the user's chosen ECC level, or explain when neither version fits.
 
 ## Demonstration and verification
 
@@ -58,6 +56,8 @@ I also learned to test exact capacity, one byte beyond it and manual restriction
 
 The screenshot shows V2/Q, 13/20 bytes and a 25-by-25 symbol; [demo 5](evidence/demos/demo_5.txt) records the V1-L capacity error.
 
-[Sample loading](tests/test_workbench.py#L39) preserves V2/Q; [demo regression](tests/test_history_and_demos.py#L45) removes obsolete images after failure.
+- [Capacity](tests/test_specification.py#L9) accepts each of the eight published limits and rejects one extra byte.
+- [Automatic selection](tests/test_specification.py#L20) switches versions at 18 bytes and rejects 33 bytes.
+- [Fixed settings](tests/test_specification.py#L28) preserve Q or V1 even when the input would fit under another setting.
 
-[CI](.gitlab-ci.yml) defines lint/testing; local Ruff and five tests passed.
+[GitLab CI](https://csgitlab.reading.ac.uk/cs2ppnu/group-06/cs2pp_cw/-/pipelines/9326) passed Ruff and all 20 tests.

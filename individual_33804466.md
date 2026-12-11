@@ -13,11 +13,11 @@
 
 ## ii. Design and exploration
 
-I primarily developed shared generation, history and analytics. Connecting CLI and GUI to one service gives equivalent inputs/settings the same processing path and records each request once.
+I developed the history store and the statistics view. I put the recording call in the shared generation service so both interfaces record each request once.
 
-When connecting my history module to generation with Lu Zhengyang, I needed to distinguish requested settings from resolved parameters. Automatic selection can make them differ, while failures may never resolve them. I therefore preserved requests, outcomes and errors without inventing successful results.
+The user can select Auto and receive a V2 code, or enter unsupported text and receive no code at all. I stored the requested settings separately from the actual result. This lets the charts count a failure even when the encoder never selected an ECC level.
 
-Exploring overlapping writes showed that nonblocking locking could reject a second writer. Holding a lock throughout reading, appending and replacing the CSV protects the complete operation. Atomic replacement protects the file write; locking protects the read-modify-write sequence.
+Two windows could read the same CSV before either saved its changes. Atomic replacement alone could let the second writer overwrite the first request. I held a lock across the whole read, append and replace operation.
 
 ## iii. Integration
 
@@ -47,9 +47,7 @@ The pandas pipeline expresses grouped counting and missing-category handling dir
 
 ## vi. Lessons
 
-I learned to define a request before counting it: generation, editing and viewing are different actions. Building the history workflow showed why statistics must reflect persisted data and distinguish requested settings from actual results.
-
-Concurrency taught me that successful individual writes do not prove overlapping operations are safe. Locks and atomic replacement protect different stages. Preserving raw text also made me consider retention, deletion and privacy; bounded waiting and platform-specific checks remain useful improvements.
+I learnt to define what a chart counts before plotting it. A failed request belongs in the daily total even when its ECC level is unknown. Preserving text exactly also means keeping sensitive input on disk. A clear-history button with confirmation would improve privacy. A lock timeout could explain why a save is delayed.
 
 ## Demonstration and verification
 
@@ -59,6 +57,8 @@ Concurrency taught me that successful individual writes do not prove overlapping
 
 The screenshots show five successes, one failure, identifiers, settings and daily/ECC counts.
 
-[Sample loading](tests/test_workbench.py#L39) adds one entry; [editing](tests/test_workbench.py#L60) adds none; [concurrent writers](tests/test_history_and_demos.py#L21) preserves requests and unique IDs.
+- [CSV round trip](tests/test_history.py#L19) preserves literal `NA`, line breaks and the requested setting alongside the resolved version.
+- [Corrupt history](tests/test_history.py#L31) raises an error and leaves the original bytes intact.
+- [Daily totals](tests/test_history.py#L38) separate requests across local midnight and count unresolved failures.
 
-[CI](.gitlab-ci.yml) defines lint/testing; local Ruff and five tests passed.
+[GitLab CI](https://csgitlab.reading.ac.uk/cs2ppnu/group-06/cs2pp_cw/-/pipelines/9326) passed Ruff and all 20 tests.

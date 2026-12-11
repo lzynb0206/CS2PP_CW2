@@ -4,7 +4,7 @@
 
 ## i. Code summary
 
-- Work undertaken: led image detection/decoding; jointly developed version/ECC selection, codeword recovery, eight masks and four penalty rules.
+- Work undertaken: image detection, decoding and shared QR operations.
 - Main modules: [detection.py](qr_app/core/detection.py), [decoder.py](qr_app/core/decoder.py).
 - Joint-development modules: [specification.py](qr_app/core/specification.py), [codewords.py](qr_app/core/codewords.py), [masking.py](qr_app/core/masking.py).
 - Detection/decoding functions: `find_finders`, `decode_pixels`, `read_format`, `decode_matrix`, `parse_payload`.
@@ -15,11 +15,9 @@
 
 ## ii. Design and exploration
 
-I directly participated in developing multiple modules while coordinating responsibilities, dependencies, milestones and integration as group leader.
+I developed the image detector and decoder. A row can resemble a finder pattern by chance, so I checked the same proportions vertically and sampled the full 7×7 pattern. I used three finder centres to estimate the grid and tried four orientations.
 
-I separated decoding into image loading, grid detection, format recovery, unmasking, correction and payload parsing. Diagnostics identify failing stages; comparing format copies rejects contradictory parameters.
-
-With Fan Zhicheng, I contributed to specification selection and capacity handling; with Ge Runqin, to mask and penalty implementation. Codeword recovery connected these rules to decoding. I also collaborated with Wan Chen and Wang Yuheng on integration with history and process displays.
+I helped implement version and ECC selection, byte limits, codeword recovery, eight masks and four penalty rules. In the decoder, I applied the selected mask a second time to recover data bits and mapped corrected bytes back to their original positions. As group leader, I coordinated responsibilities, dependencies, progress and integration.
 
 ## iii. Integration
 
@@ -48,11 +46,11 @@ candidates = [(level, mask) for level in "LMQH" for mask in range(8)
               if (value ^ format_bits(level, mask)).bit_count() <= 3]
 ```
 
-The comprehension combines generation and filtering; `bit_count()` avoids manual counting.
+The comprehension filters candidates as it generates them. `bit_count()` replaces a loop over individual bits.
 
 ## vi. Lessons
 
-I learned how localisation, format recovery and correction solve different problems. Joint development showed how one parameter affects capacity, layout and interfaces. Clear shared definitions simplify integration, but shared mistakes can survive round trips. This taught me to distinguish consistency checks from independent validation and to examine malformed inputs and correction boundaries. Leadership also required understanding teammates' interfaces and resolving concrete dependencies together.
+Two valid format copies can disagree. I reject the image because guessing could select the wrong mask or correction level. I learnt that an encoder and decoder can share a mistake and still agree. An independent set of labelled images would help me distinguish sampling errors from correction failures.
 
 ## Demonstration and verification
 
@@ -60,6 +58,8 @@ I learned how localisation, format recovery and correction solve different probl
 
 The screenshot recovers `QR coursework`: V2/Q, mask 0, 13 bytes, zero corrected codewords.
 
-[Export/decode](tests/test_workbench.py#L39) checks text and settings; [input editing](tests/test_workbench.py#L60) prevents stale exports.
+- [Rotation](tests/test_decoding.py#L16) recovers `known` and V1/L/0 in all four orientations.
+- [Conflicting formats](tests/test_decoding.py#L26) must raise an error when two valid headers disagree.
+- [Recovery](tests/test_decoding.py#L33) restores the text and identifies damaged codewords 0, 1 and 2.
 
-[CI](.gitlab-ci.yml) defines lint/testing; local Ruff and five tests passed.
+[GitLab CI](https://csgitlab.reading.ac.uk/cs2ppnu/group-06/cs2pp_cw/-/pipelines/9326) passed Ruff and all 20 tests.

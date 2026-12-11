@@ -1,5 +1,16 @@
 default:
-  image: python:3.13.9-slim-bookworm
+  tags:
+    - COURSEWORK
+  # The school shell runner supplies Python 3.10. Keep the course interpreter local to the job.
+  before_script:
+    - python3 -m venv .ci-tools
+    - .ci-tools/bin/python -m pip install uv==0.9.13
+    - .ci-tools/bin/uv venv --python 3.13.9 .ci-venv
+    - .ci-venv/bin/python --version
+
+variables:
+  UV_PYTHON_INSTALL_DIR: "$CI_PROJECT_DIR/.ci-python"
+  UV_CACHE_DIR: "$CI_PROJECT_DIR/.ci-cache"
 
 stages:
   - lint
@@ -8,17 +19,14 @@ stages:
 lint:
   stage: lint
   script:
-    - python -m pip install ruff==0.15.1
-    - python -m ruff check --no-cache main.py qr_app tests
+    - .ci-tools/bin/uv pip install --python .ci-venv/bin/python ruff==0.15.1
+    - .ci-venv/bin/python -m ruff check --no-cache main.py qr_app tests
 
 test:
   stage: test
   variables:
     QT_QPA_PLATFORM: "offscreen"
     MPLBACKEND: "Agg"
-  before_script:
-    - apt-get update
-    - apt-get install -y --no-install-recommends libgl1 libegl1 libglib2.0-0 libfontconfig1 libxkbcommon-x11-0 libxrender1 libdbus-1-3
-    - python -m pip install -r requirements.txt
   script:
-    - python -m unittest discover -v
+    - .ci-tools/bin/uv pip install --python .ci-venv/bin/python -r requirements.txt
+    - .ci-venv/bin/python -m unittest discover -v

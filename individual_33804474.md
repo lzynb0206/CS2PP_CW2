@@ -13,11 +13,9 @@
 
 ## ii. Design and exploration
 
-I developed the eight-step walkthrough and navigation, alongside appearance settings. Text logs exposed values but did not clearly connect them to matrix construction. Typed snapshots link bytes, bits, correction, placement and masking to actual encoding states.
+I developed the eight-step walkthrough and its navigation controls. The log lists the bits and codewords, but it was hard to tell which cells changed during masking. I used snapshots from the encoder to show the matrix at each stage and highlight the cells that flipped. Users can move back to the placement step to compare the two grids.
 
-To connect my walkthrough to generation, I worked with the group leader on passing the current result's snapshots directly to the display. This avoids parsing logs or regenerating the QR code. Input/settings changes must also invalidate old explanations.
-
-A frozen dataclass does not prevent changes inside NumPy arrays. Copying arrays and marking them read-only protects earlier states from later updates. Appearance development involved contrast, quiet zones and PNG dimensions, connecting readability with scanning conditions.
+One problem was that a frozen dataclass still allowed changes inside its NumPy arrays. I copied each matrix and marked the copy as read-only. This keeps an earlier step intact when the encoder builds another candidate.
 
 ## iii. Integration
 
@@ -49,9 +47,7 @@ The generator builds a tuple of protected arrays without an intermediate list; c
 
 ## vi. Lessons
 
-I learned that visual explanations need to show the current stage, changing cells and their meaning. This work showed that interface state is part of correctness: old steps can mislead users even when drawn accurately.
-
-I also learned the difference between preventing reassignment and protecting an object's contents. Copying arrays and preserving actual states made the walkthrough more reliable. Appearance work connected visual choices with contrast and quiet-zone requirements. Navigation boundaries and snapshot immutability deserve explicit checks.
+I learnt that a correct diagram can still mislead someone if it belongs to an earlier input. Clearing the walkthrough when the input changes keeps the explanation tied to the current QR code. A more useful failure message could name the last completed step and explain why encoding stopped.
 
 ## Demonstration and verification
 
@@ -59,10 +55,8 @@ I also learned the difference between preventing reassignment and protecting an 
 
 Stage 7/8 shows flipped-cell markers, explanations and Previous/Next controls.
 
-![Appearance settings](evidence/screenshots/appearance.png)
+- [Snapshot isolation](tests/test_steps.py#L20) checks that changing the source leaves saved arrays intact and direct edits fail.
+- [Stage order](tests/test_steps.py#L29) checks the highlights against flipped cells and the final snapshot against the output.
+- [Navigation](tests/test_steps.py#L40) keeps the selector and canvas aligned and stops at both ends.
 
-Colours, frame, quiet zone and contrast feedback are shown.
-
-[Input editing](tests/test_workbench.py#L60) checks and clears eight steps; [contrast testing](tests/test_workbench.py#L84) blocks unsuitable colours. These do not cover every navigation action.
-
-[CI](.gitlab-ci.yml) defines lint/testing; local Ruff and five tests passed.
+[GitLab CI](https://csgitlab.reading.ac.uk/cs2ppnu/group-06/cs2pp_cw/-/pipelines/9326) passed Ruff and all 20 tests.
