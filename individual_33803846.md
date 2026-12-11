@@ -4,19 +4,18 @@
 
 ## i. Code summary
 
-- Enhancement: eight masks and four penalty rules.
+- Work undertaken: eight masks and four penalty rules.
 - Modules: [masking.py](qr_app/core/masking.py), [masks.py](qr_app/gui/masks.py).
 - Functions: `mask_pattern`, `apply_mask`, `score_matrix`, `best_mask`.
 - Purpose: score candidates and support automatic/manual selection.
-- Collaboration: Lu Zhengyang contributed to mask/penalty implementation and integration with generation and decoding.
 - Dependencies: NumPy, dataclasses; consumed by encoder and score display.
 - Limitations: `best_mask` requires nonempty, valid score objects.
 
 ## ii. Design and exploration
 
-I primarily developed masking, scoring and their display, with Lu Zhengyang contributing to parts of the rules. Creating eight candidates required starting each from the same matrix. `apply_mask` therefore copies input and changes only unreserved cells, protecting fixed patterns and preventing candidates from affecting one another.
+I primarily developed masking, scoring and their display. Creating eight candidates required starting each from the same matrix. `apply_mask` therefore copies input and changes only unreserved cells, protecting fixed patterns and preventing candidates from affecting one another.
 
-Each candidate needs its own format information before scoring, so the evaluated matrix matches final output. N3 required attention to run ratios and adjacent light space; a fixed substring search would not express the implemented rule. Our joint development also connected mask selection with format recovery during decoding.
+Each candidate needs its own format information before scoring, so the evaluated matrix matches final output. N3 required attention to run ratios and adjacent light space; a fixed substring search would not express the implemented rule. The group leader also contributed to parts of the mask and penalty implementation and their connection to decoding.
 
 ## iii. Integration
 
@@ -46,7 +45,7 @@ The tuple key expresses both ordering rules, avoiding separate mutable variables
 
 ## vi. Lessons
 
-I learned to separate candidate construction, fixed-pattern protection, individual penalties and selection policy. Developing and integrating with Lu Zhengyang made the distinction between decodability and scoring clearer: recovering the text does not establish minimum-penalty selection.
+I learned to separate candidate construction, fixed-pattern protection, individual penalties and selection policy. Developing the complete workflow clarified the distinction between decodability and scoring: recovering the text does not establish minimum-penalty selection.
 
 Array operations and tuple ordering helped me express rules directly. Small cases with known expected results are especially useful for N3 boundaries and N4 thresholds; independent references provide evidence that internal round trips cannot.
 

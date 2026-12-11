@@ -4,11 +4,10 @@
 
 ## i. Code summary
 
-- Enhancement: annotated, step-by-step QR creation.
+- Work undertaken: annotated, step-by-step QR creation.
 - Modules: [steps.py](qr_app/core/steps.py), [process.py](qr_app/gui/process.py).
 - Classes/method: `EncodingStep`, `EncodingProcessWidget`, `set_steps`.
 - Purpose: explain actual intermediate states with manual navigation.
-- Collaboration: Lu Zhengyang participated in integrating process displays with generation.
 - Dependencies: NumPy snapshots, PyQt5 painting, encoder and controller.
 - Limitations: no step-image export; failed encoding may provide no visual steps.
 
@@ -16,7 +15,7 @@
 
 I developed the eight-step walkthrough and navigation, alongside appearance settings. Text logs exposed values but did not clearly connect them to matrix construction. Typed snapshots link bytes, bits, correction, placement and masking to actual encoding states.
 
-I collaborated with Lu Zhengyang on integration so displayed steps belong to the current generation, without parsing logs or regenerating results. Input/settings changes must also invalidate old explanations.
+The group leader also participated in integrating snapshots with generation, so displayed steps belong to the current result without parsing logs or regenerating it. Input/settings changes must also invalidate old explanations.
 
 A frozen dataclass does not prevent changes inside NumPy arrays. Copying arrays and marking them read-only protects earlier states from later updates. Appearance development involved contrast, quiet zones and PNG dimensions, connecting readability with scanning conditions.
 
@@ -50,7 +49,7 @@ The generator builds a tuple of protected arrays without an intermediate list; c
 
 ## vi. Lessons
 
-I learned that visual explanations need to show the current stage, changing cells and their meaning. Integration with Lu Zhengyang showed that interface state is part of correctness: old steps can mislead users even when drawn accurately.
+I learned that visual explanations need to show the current stage, changing cells and their meaning. This work showed that interface state is part of correctness: old steps can mislead users even when drawn accurately.
 
 I also learned the difference between preventing reassignment and protecting an object's contents. Copying arrays and preserving actual states made the walkthrough more reliable. Appearance work connected visual choices with contrast and quiet-zone requirements. Navigation boundaries and snapshot immutability deserve explicit checks.
 

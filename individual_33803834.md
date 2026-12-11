@@ -4,7 +4,7 @@
 
 ## i. Code summary
 
-- Enhancements: led image detection/decoding; jointly developed version/ECC selection, codeword recovery, eight masks and four penalty rules.
+- Work undertaken: led image detection/decoding; jointly developed version/ECC selection, codeword recovery, eight masks and four penalty rules.
 - Main modules: [detection.py](qr_app/core/detection.py), [decoder.py](qr_app/core/decoder.py).
 - Joint-development modules: [specification.py](qr_app/core/specification.py), [codewords.py](qr_app/core/codewords.py), [masking.py](qr_app/core/masking.py).
 - Detection/decoding functions: `find_finders`, `decode_pixels`, `read_format`, `decode_matrix`, `parse_payload`.

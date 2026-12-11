@@ -4,25 +4,24 @@
 
 ## i. Code summary
 
-- Enhancement: persistent generation history and analytics.
+- Work undertaken: persistent generation history and analytics.
 - Modules: [history service](qr_app/services/history.py), [history GUI](qr_app/gui/history.py).
 - Functions/class: `HistoryStore.record`, `HistoryStore.read`, `summarize`.
 - Purpose: persist requests and display usage statistics.
-- Collaboration: Lu Zhengyang participated in integration connecting generation parameters, results and history.
 - Dependencies: pandas, CSV files, file locking and the shared generation service.
 - Limitations: unencrypted text, whole-file processing and potentially indefinite lock waiting.
 
 ## ii. Design and exploration
 
-I primarily developed shared generation, history and analytics, collaborating with Lu Zhengyang on integration. Connecting CLI and GUI to one service gives equivalent inputs/settings the same processing path and records each request once.
+I primarily developed shared generation, history and analytics. Connecting CLI and GUI to one service gives equivalent inputs/settings the same processing path and records each request once.
 
-Requested settings can differ from resolved parameters under automatic selection; failures may never resolve them. Records therefore preserve requests, outcomes and errors without inventing successful results.
+Requested settings can differ from resolved parameters under automatic selection; failures may never resolve them. Records therefore preserve requests, outcomes and errors without inventing successful results. Lu Zhengyang also contributed to integrating generation parameters with stored results.
 
 Exploring overlapping writes showed that nonblocking locking could reject a second writer. Holding a lock throughout reading, appending and replacing the CSV protects the complete operation. Atomic replacement protects the file write; locking protects the read-modify-write sequence.
 
 ## iii. Integration
 
-The [generation service](qr_app/services/generation.py#L68) calls `history.record(...)` once per request. [HistoryDialog.refresh](qr_app/gui/history.py#L127) reads saved rows and calls `summarize`. Viewing history, editing input and decoding images add no generation records. Integration with Lu Zhengyang connected requested settings to actual saved outcomes.
+The [generation service](qr_app/services/generation.py#L68) calls `history.record(...)` once per request. [HistoryDialog.refresh](qr_app/gui/history.py#L127) reads saved rows and calls `summarize`. Viewing history, editing input and decoding images add no generation records.
 
 ## iv. Key-function example
 
@@ -48,7 +47,7 @@ The pandas pipeline expresses grouped counting and missing-category handling dir
 
 ## vi. Lessons
 
-I learned to define a request before counting it: generation, editing and viewing are different actions. Integration with Lu Zhengyang showed why statistics must reflect persisted data and distinguish requested settings from actual results.
+I learned to define a request before counting it: generation, editing and viewing are different actions. Building the history workflow showed why statistics must reflect persisted data and distinguish requested settings from actual results.
 
 Concurrency taught me that successful individual writes do not prove overlapping operations are safe. Locks and atomic replacement protect different stages. Preserving raw text also made me consider retention, deletion and privacy; bounded waiting and platform-specific checks remain useful improvements.
 

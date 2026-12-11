@@ -4,21 +4,20 @@
 
 ## i. Code summary
 
-- Enhancement: V1/V2 and L/M/Q/H selection.
+- Work undertaken: V1/V2 and L/M/Q/H selection.
 - Module: [specification.py](qr_app/core/specification.py).
 - Functions/class: `select_specification`, `candidates`, `QRSpecification`.
 - Purpose: select permitted specifications and expose capacity/block parameters.
-- Collaboration: Lu Zhengyang contributed to selection and capacity implementation and integration with decoding.
 - Dependencies: dataclasses; consumed by encoder, decoder and GUI.
 - Limitations: versions above 2 and non-byte modes.
 
 ## ii. Design and exploration
 
-I primarily developed specification parameters, capacity calculations and selection logic, with Lu Zhengyang contributing to parts of this development. Extending V1-L changed ECC allocation, alignment patterns and remainder bits as well as matrix size. Centralising parameters in an immutable object gave the modules a shared definition.
+I primarily developed specification parameters, capacity calculations and selection logic. Extending V1-L changed ECC allocation, alignment patterns and remainder bits as well as matrix size. Centralising parameters in an immutable object gave the modules a shared definition.
 
 Exploring capacity exposed the twelve bits occupied by mode and length. Available data codewords therefore cannot all hold user text.
 
-Automatic selection chooses the smallest fitting version and lowest fitting ECC; manual restrictions remain fixed. An 18-byte input selects V2-L automatically but fails under explicit V1-L settings. Our collaboration also connected these specifications to decoding.
+Automatic selection chooses the smallest fitting version and lowest fitting ECC; manual restrictions remain fixed. An 18-byte input selects V2-L automatically but fails under explicit V1-L settings. Lu Zhengyang also contributed to the selection and capacity logic as we connected these definitions to decoding.
 
 ## iii. Integration
 
@@ -49,7 +48,7 @@ The computed property provides natural attribute access while deriving capacity 
 
 ## vi. Lessons
 
-I learned why matrix size alone cannot determine text capacity: functional patterns, error correction and headers also occupy space. Developing with Lu Zhengyang helped me consider how other modules use each parameter. Shared definitions made their relationships clearer.
+I learned why matrix size alone cannot determine text capacity: functional patterns, error correction and headers also occupy space. Using these definitions across modules helped me consider how each parameter affects the wider application. Shared definitions made their relationships clearer.
 
 I also learned to test exact capacity, one byte beyond it and manual restrictions separately. These cases explain correctness better than several short successful inputs. Clear rejection preserves the user's intended settings.
 
