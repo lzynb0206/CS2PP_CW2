@@ -176,9 +176,9 @@ Two [regression tests](tests/test_history_and_demos.py) check concurrent history
 
 ## Reflection and submission links
 
-[Group reflection](group_reflection.md) — teamwork, integration and effort weights (300-word limit).
+[Group reflection](group_reflection.md) — teamwork, integration and effort weights.
 
-Individual reflections (400-word limit each) cover code summaries, design exploration, integration, usage, idiomatic Python, technical challenges, lessons learned and annotated demonstrations.
+Individual reflections cover code summaries, design exploration, integration, usage, idiomatic Python, technical challenges, lessons learned and annotated demonstrations.
 
 - [Lu Zhengyang](individual_33803834.md)
 - [Fan Zhicheng](individual_33803792.md)
