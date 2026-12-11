@@ -6,20 +6,23 @@
 
 - Enhancement: persistent generation history and analytics.
 - Modules: [history service](qr_app/services/history.py), [history GUI](qr_app/gui/history.py).
-- Key functions/class: `HistoryStore.record`, `HistoryStore.read`, `summarize`.
-- Purpose: record requests and display usage statistics.
-- Dependencies: pandas, CSV files, file locking; called by the shared generation service.
+- Functions/class: `HistoryStore.record`, `HistoryStore.read`, `summarize`.
+- Purpose: persist requests and display usage statistics.
+- Collaboration: Lu Zhengyang participated in integration connecting generation parameters, results and history.
+- Dependencies: pandas, CSV files, file locking and the shared generation service.
 - Limitations: unencrypted text, whole-file processing and potentially indefinite lock waiting.
 
 ## ii. Design and exploration
 
-I connected CLI and GUI requests to the same generation service so equivalent inputs/settings follow one path and each request creates one history entry. Recording only successes would hide rejected inputs; failures therefore retain requested settings even when resolution cannot finish. Viewing history, editing input and decoding images do not create generation requests.
+I primarily developed shared generation, history and analytics, collaborating with Lu Zhengyang on integration. Connecting CLI and GUI to one service gives equivalent inputs/settings the same processing path and records each request once.
 
-Exploring overlapping writes exposed a problem: a nonblocking lock could reject the second writer. Waiting before reading, appending and replacing the CSV preserves both requests. Atomic replacement protects the file; locking protects the complete read-modify-write operation. Single-window success alone could not demonstrate this behaviour.
+Requested settings can differ from resolved parameters under automatic selection; failures may never resolve them. Records therefore preserve requests, outcomes and errors without inventing successful results.
+
+Exploring overlapping writes showed that nonblocking locking could reject a second writer. Holding a lock throughout reading, appending and replacing the CSV protects the complete operation. Atomic replacement protects the file write; locking protects the read-modify-write sequence.
 
 ## iii. Integration
 
-[generate](qr_app/services/generation.py#L67) calls `history.record(...)` once per request. [HistoryDialog.refresh](qr_app/gui/history.py#L127) reads persisted rows and calls `summarize`, so charts describe stored outcomes. Integration checks cover CLI/GUI consistency and one record per request.
+The [generation service](qr_app/services/generation.py#L68) calls `history.record(...)` once per request. [HistoryDialog.refresh](qr_app/gui/history.py#L127) reads saved rows and calls `summarize`. Viewing history, editing input and decoding images add no generation records. Integration with Lu Zhengyang connected requested settings to actual saved outcomes.
 
 ## iv. Key-function example
 
@@ -31,7 +34,7 @@ summary = summarize(HistoryStore(Path("data/generation_history.csv")).read())
 print(summary.total, summary.succeeded, summary.failed)
 ```
 
-Given a validated history table, `summarize` returns totals, ECC frequencies and daily success/failure counts without changing the file.
+Given a validated table, `summarize` returns totals, ECC frequencies and daily success/failure counts without modifying the file.
 
 ## v. Idiomatic Python
 
@@ -41,22 +44,22 @@ From [summarize](qr_app/services/history.py#L142):
 ecc_counts = frame.groupby("ecc_level").size().reindex(["L", "M", "Q", "H"], fill_value=0)
 ```
 
-The labelled pandas pipeline expresses aggregation and missing-category handling directly, replacing manual row loops and separate counter initialisation.
+The pandas pipeline expresses grouped counting and missing-category handling directly, avoiding manual row loops and separate counters.
 
-## vi. Challenges and lessons
+## vi. Lessons
 
-Reliable logging depends on defining a request, preserving exact text and distinguishing requested from resolved settings. Concurrency adds a separate correctness requirement: every accepted request must survive overlapping writes.
+I learned to define a request before counting it: generation, editing and viewing are different actions. Integration with Lu Zhengyang showed why statistics must reflect persisted data and distinguish requested settings from actual results.
 
-These problems taught me to check the complete persistence operation and derive analytics from saved data. Bounded waiting, Windows lock verification and reduced whole-file rewriting are concrete improvement priorities. Because raw inputs remain unencrypted, clear deletion controls also matter for privacy.
+Concurrency taught me that successful individual writes do not prove overlapping operations are safe. Locks and atomic replacement protect different stages. Preserving raw text also made me consider retention, deletion and privacy; bounded waiting and platform-specific checks remain useful improvements.
 
 ## Demonstration and verification
 
-![Persisted request details](evidence/screenshots/history.png)
+![Persisted requests](evidence/screenshots/history.png)
 
 ![Usage analytics](evidence/screenshots/statistics.png)
 
-The examples show five successes and one failure, identifiers, settings and daily/ECC counts.
+The screenshots show five successes, one failure, identifiers, settings and daily/ECC counts.
 
-[Sample loading](tests/test_workbench.py#L39) creates one entry; [input editing](tests/test_workbench.py#L60) adds none; [concurrent writers](tests/test_history_and_demos.py#L21) preserves requests and unique IDs.
+[Sample loading](tests/test_workbench.py#L39) adds one entry; [editing](tests/test_workbench.py#L60) adds none; [concurrent writers](tests/test_history_and_demos.py#L21) preserves requests and unique IDs.
 
-[CI](.gitlab-ci.yml) defines lint and test jobs; local Ruff and all five tests passed.
+[CI](.gitlab-ci.yml) defines lint/testing; local Ruff and five tests passed.

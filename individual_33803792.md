@@ -6,22 +6,23 @@
 
 - Enhancement: V1/V2 and L/M/Q/H selection.
 - Module: [specification.py](qr_app/core/specification.py).
-- Key functions/class: `select_specification`, `candidates`, `QRSpecification`.
-- Purpose: select a permitted specification and report capacity.
-- Dependencies: standard-library dataclasses; used by encoder, decoder and GUI capacity display.
-- Limitations: versions above 2 and non-byte encoding modes.
+- Functions/class: `select_specification`, `candidates`, `QRSpecification`.
+- Purpose: select permitted specifications and expose capacity/block parameters.
+- Collaboration: Lu Zhengyang contributed to selection and capacity implementation and integration with decoding.
+- Dependencies: dataclasses; consumed by encoder, decoder and GUI.
+- Limitations: versions above 2 and non-byte modes.
 
 ## ii. Design and exploration
 
-Expanding V1-L required more than enlarging the matrix: capacity, ECC allocation, alignment patterns and remainder bits also changed. I centralised parameters in an immutable specification and worked with Lu Zhengyang on capacity boundaries and consistency with decoding.
+I primarily developed specification parameters, capacity calculations and selection logic, with Lu Zhengyang contributing to parts of this development. Extending V1-L changed ECC allocation, alignment patterns and remainder bits as well as matrix size. Centralising parameters in an immutable object gave the modules a shared definition.
 
-Exploring capacity calculations exposed the difference between data codewords and usable payload: mode and length consume twelve bits. Deriving capacity from this allocation prevents the interface from accepting text that the encoder cannot store.
+Exploring capacity exposed the twelve bits occupied by mode and length. Available data codewords therefore cannot all hold user text.
 
-Automatic selection chooses the smallest fitting version and lowest fitting ECC. Manual choices remain fixed. Thus 18 bytes select V2-L automatically, but fail under an explicit V1-L restriction. A clear capacity error preserves the meaning of the user's choice.
+Automatic selection chooses the smallest fitting version and lowest fitting ECC; manual restrictions remain fixed. An 18-byte input selects V2-L automatically but fails under explicit V1-L settings. Our collaboration also connected these specifications to decoding.
 
 ## iii. Integration
 
-[generate_qr](qr_app/core/encoder.py#L176) counts encoded bytes and calls `select_specification`; the result controls codewords and matrix size. [GUI capacity feedback](qr_app/gui/controller.py#L56) uses the same specification before generation, keeping displayed limits consistent with encoding.
+[generate_qr](qr_app/core/encoder.py#L179) counts encoded bytes and calls `select_specification`; its result controls codewords and matrix size. [GUI feedback](qr_app/gui/controller.py#L56) and decoding use the same definitions, reducing inconsistent limits and duplicated parameters.
 
 ## iv. Key-function example
 
@@ -44,20 +45,20 @@ def capacity(self):
     return (self.data_codewords * 8 - 12) // 8
 ```
 
-The computed property gives natural attribute access while deriving capacity from codeword allocation, avoiding a separately stored value that could disagree.
+The computed property provides natural attribute access while deriving capacity from allocation, avoiding a separately stored value that could disagree.
 
-## vi. Challenges and lessons
+## vi. Lessons
 
-A specification change affects generation, feedback and decoding together. Agreeing shared parameters with Lu Zhengyang clarified these dependencies and reduced repeated calculations.
+I learned why matrix size alone cannot determine text capacity: functional patterns, error correction and headers also occupy space. Developing with Lu Zhengyang helped me consider how other modules use each parameter. Shared definitions made their relationships clearer.
 
-This taught me to distinguish automatic selection from explicit restrictions and to validate boundaries systematically. Each version/ECC pair needs checks at capacity and one byte beyond it, alongside automatic transitions and rejected manual settings. Short successful inputs alone cannot establish correct capacity handling.
+I also learned to test exact capacity, one byte beyond it and manual restrictions separately. These cases explain correctness better than several short successful inputs. Clear rejection preserves the user's intended settings.
 
 ## Demonstration and verification
 
 ![Version and capacity display](evidence/screenshots/workbench.png)
 
-The screenshot shows V2/Q, 13/20 bytes and a 25-by-25 symbol. [Demo 5](evidence/demos/demo_5.txt) shows the V1-L capacity error.
+The screenshot shows V2/Q, 13/20 bytes and a 25-by-25 symbol; [demo 5](evidence/demos/demo_5.txt) records the V1-L capacity error.
 
 [Sample loading](tests/test_workbench.py#L39) preserves V2/Q; [demo regression](tests/test_history_and_demos.py#L45) removes obsolete images after failure.
 
-[CI](.gitlab-ci.yml) defines lint and test jobs; local Ruff and all five tests passed.
+[CI](.gitlab-ci.yml) defines lint/testing; local Ruff and five tests passed.

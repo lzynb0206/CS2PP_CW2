@@ -6,22 +6,23 @@
 
 - Enhancement: annotated, step-by-step QR creation.
 - Modules: [steps.py](qr_app/core/steps.py), [process.py](qr_app/gui/process.py).
-- Key class/method: `EncodingStep`, `EncodingProcessWidget.set_steps`.
-- Purpose: explain intermediate encoding states with manual navigation.
-- Dependencies: NumPy snapshots, PyQt5 painting; populated by encoder and controller.
-- Limitations: no step-image export; failed encoding may supply no visual steps.
+- Classes/method: `EncodingStep`, `EncodingProcessWidget`, `set_steps`.
+- Purpose: explain actual intermediate states with manual navigation.
+- Collaboration: Lu Zhengyang participated in integrating process displays with generation.
+- Dependencies: NumPy snapshots, PyQt5 painting, encoder and controller.
+- Limitations: no step-image export; failed encoding may provide no visual steps.
 
 ## ii. Design and exploration
 
-Text logs exposed values but made it difficult to connect bits with matrix construction. I used typed snapshots of actual encoding states to build eight annotated stages. This avoids parsing log strings or regenerating the QR, which could duplicate work and history entries.
+I developed the eight-step walkthrough and navigation, alongside appearance settings. Text logs exposed values but did not clearly connect them to matrix construction. Typed snapshots link bytes, bits, correction, placement and masking to actual encoding states.
 
-Exploring snapshot behaviour revealed that a frozen dataclass does not prevent changes inside NumPy arrays. Copying arrays and making them read-only protects earlier stages from later matrix updates. Pending-cell shading and flipped-cell markers distinguish intermediate explanations from final output.
+I collaborated with Lu Zhengyang on integration so displayed steps belong to the current generation, without parsing logs or regenerating results. Input/settings changes must also invalidate old explanations.
 
-Alongside the walkthrough, I developed appearance settings and checked contrast, quiet zones and PNG dimensions. These checks reinforced the need to distinguish explanatory images from scannable output.
+A frozen dataclass does not prevent changes inside NumPy arrays. Copying arrays and marking them read-only protects earlier states from later updates. Appearance development involved contrast, quiet zones and PNG dimensions, connecting readability with scanning conditions.
 
 ## iii. Integration
 
-The encoder appends eight `EncodingStep` objects. The [controller](qr_app/gui/controller.py#L150) calls `process.set_steps(outcome.log.steps, outcome.error)`, keeping the preview, explanation and errors associated with one generation request.
+The encoder creates eight `EncodingStep` objects. The [controller](qr_app/gui/controller.py#L150) calls `process.set_steps(outcome.log.steps, outcome.error)`. This associates steps and errors with the current result; input changes clear the previous walkthrough.
 
 ## iv. Key-method example
 
@@ -45,20 +46,24 @@ From [EncodingStep.__post_init__](qr_app/core/steps.py#L42):
 object.__setattr__(self, "candidates", tuple(snapshot(item) for item in self.candidates))
 ```
 
-The generator expression builds an immutable tuple of protected arrays without an intermediate list; controlled initialisation preserves the frozen dataclass's normal assignment restrictions.
+The generator builds a tuple of protected arrays without an intermediate list; controlled initialisation preserves normal frozen-dataclass assignment restrictions.
 
-## vi. Challenges and lessons
+## vi. Lessons
 
-Keeping explanations synchronised was as important as drawing them: edited input must invalidate old steps as well as the QR preview. Reliable teaching tools need accurate intermediate states, protected snapshots and clear navigation boundaries.
+I learned that visual explanations need to show the current stage, changing cells and their meaning. Integration with Lu Zhengyang showed that interface state is part of correctness: old steps can mislead users even when drawn accurately.
 
-This taught me to validate state transitions and snapshot immutability explicitly. Interface simplification should preserve useful explanations and be checked against demonstration needs; annotated step export remains a useful improvement.
+I also learned the difference between preventing reassignment and protecting an object's contents. Copying arrays and preserving actual states made the walkthrough more reliable. Appearance work connected visual choices with contrast and quiet-zone requirements. Navigation boundaries and snapshot immutability deserve explicit checks.
 
 ## Demonstration and verification
 
 ![Seventh encoding stage](evidence/screenshots/workbench.png)
 
-Stage 7/8 shows flipped-cell markers, explanatory text and Previous/Next controls.
+Stage 7/8 shows flipped-cell markers, explanations and Previous/Next controls.
 
-[Input editing](tests/test_workbench.py#L60) checks eight generated steps and clears them after editing; it does not cover every navigation action. [Contrast testing](tests/test_workbench.py#L84) covers the appearance validation I also developed.
+![Appearance settings](evidence/screenshots/appearance.png)
 
-[CI](.gitlab-ci.yml) defines lint and test jobs; local Ruff and all five tests passed.
+Colours, frame, quiet zone and contrast feedback are shown.
+
+[Input editing](tests/test_workbench.py#L60) checks and clears eight steps; [contrast testing](tests/test_workbench.py#L84) blocks unsuitable colours. These do not cover every navigation action.
+
+[CI](.gitlab-ci.yml) defines lint/testing; local Ruff and five tests passed.

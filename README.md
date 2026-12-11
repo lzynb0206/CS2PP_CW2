@@ -84,13 +84,13 @@ flowchart TD
 
 ## Enhancements and team contributions
 
-| Member | Share | Work completed |
-|---|---:|---|
-| Lu Zhengyang | 50% | Led [QR image detection](qr_app/core/detection.py) and [decoding](qr_app/core/decoder.py). As group leader, coordinated module dependencies, milestones, integration and end-to-end checks. Contributed to version and error correction level selection, [codeword recovery](qr_app/core/codewords.py), and verification of the eight masks and four penalty rules. |
-| Fan Zhicheng | 12.5% | Implemented [V1/V2 and L/M/Q/H selection](qr_app/core/specification.py), including capacity checks and block layout. With Lu Zhengyang, tested capacity boundaries and checked that decoding recovered the selected version and error correction level. |
-| Ge Runqin | 12.5% | Implemented [mask scoring](qr_app/core/masking.py) and the [score table](qr_app/gui/masks.py). With Lu Zhengyang, checked all four penalty rules, automatic selection of the lowest-scoring mask and manual mask selection. |
-| Wan Chen | 12.5% | Connected the [CLI](qr_app/cli.py) and [GUI](qr_app/gui/controller.py) to the same [generation service](qr_app/services/generation.py). Implemented [persistent history](qr_app/services/history.py) and [usage charts](qr_app/gui/history.py). Verified that both interfaces produced the same matrix for the same settings and input, and that each request was recorded once. |
-| Wang Yuheng | 12.5% | Built the [eight-step Process view](qr_app/gui/process.py) with annotated [snapshots](qr_app/core/steps.py) and manual navigation. Implemented [accessible QR appearance settings](qr_app/gui/appearance.py) and checked snapshot order, contrast, quiet zones and [PNG export dimensions](qr_app/core/render.py). |
+| Member | Work completed |
+|---|---|
+| Lu Zhengyang | Led [image detection](qr_app/core/detection.py) and [decoding](qr_app/core/decoder.py). Contributed to developing version/ECC selection, [codeword recovery](qr_app/core/codewords.py), eight masks and four penalty rules. As group leader, coordinated responsibilities, dependencies, integration and end-to-end checks. |
+| Fan Zhicheng | Primarily developed [V1/V2 and L/M/Q/H selection](qr_app/core/specification.py), capacity checks and block parameters. Lu Zhengyang contributed to selection/capacity implementation and integration with decoding. |
+| Ge Runqin | Primarily developed [masking/scoring](qr_app/core/masking.py) and the [score table](qr_app/gui/masks.py). Lu Zhengyang contributed to mask/penalty implementation and integration with generation and decoding. |
+| Wan Chen | Connected [CLI](qr_app/cli.py) and [GUI](qr_app/gui/controller.py) through the [generation service](qr_app/services/generation.py); developed [history](qr_app/services/history.py) and [analytics](qr_app/gui/history.py). Collaborated with Lu Zhengyang on integration of settings, results and records; checked consistency and one entry per request. |
+| Wang Yuheng | Built the [eight-step walkthrough](qr_app/gui/process.py) using annotated [snapshots](qr_app/core/steps.py) and manual navigation; developed [appearance settings](qr_app/gui/appearance.py). Collaborated with Lu Zhengyang on generation/display integration; checked snapshot order, contrast, quiet zones and [PNG dimensions](qr_app/core/render.py). |
 
 ## Programming paradigms
 
