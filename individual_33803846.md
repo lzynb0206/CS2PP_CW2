@@ -15,7 +15,7 @@
 
 I primarily developed masking, scoring and their display. Creating eight candidates required starting each from the same matrix. `apply_mask` therefore copies input and changes only unreserved cells, protecting fixed patterns and preventing candidates from affecting one another.
 
-Each candidate needs its own format information before scoring, so the evaluated matrix matches final output. N3 required attention to run ratios and adjacent light space; a fixed substring search would not express the implemented rule. The group leader also contributed to parts of the mask and penalty implementation and their connection to decoding.
+While developing parts of the masking and scoring code with the group leader, I had to ensure that each candidate contained its own format information before scoring, so the evaluated matrix matched final output. N3 required attention to run ratios and adjacent light space; a fixed substring search would not express the implemented rule.
 
 ## iii. Integration
 

@@ -15,7 +15,7 @@
 
 I developed the eight-step walkthrough and navigation, alongside appearance settings. Text logs exposed values but did not clearly connect them to matrix construction. Typed snapshots link bytes, bits, correction, placement and masking to actual encoding states.
 
-The group leader also participated in integrating snapshots with generation, so displayed steps belong to the current result without parsing logs or regenerating it. Input/settings changes must also invalidate old explanations.
+To connect my walkthrough to generation, I worked with the group leader on passing the current result's snapshots directly to the display. This avoids parsing logs or regenerating the QR code. Input/settings changes must also invalidate old explanations.
 
 A frozen dataclass does not prevent changes inside NumPy arrays. Copying arrays and marking them read-only protects earlier states from later updates. Appearance development involved contrast, quiet zones and PNG dimensions, connecting readability with scanning conditions.
 

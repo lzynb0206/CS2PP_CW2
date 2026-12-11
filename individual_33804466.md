@@ -15,7 +15,7 @@
 
 I primarily developed shared generation, history and analytics. Connecting CLI and GUI to one service gives equivalent inputs/settings the same processing path and records each request once.
 
-Requested settings can differ from resolved parameters under automatic selection; failures may never resolve them. Records therefore preserve requests, outcomes and errors without inventing successful results. Lu Zhengyang also contributed to integrating generation parameters with stored results.
+When connecting my history module to generation with Lu Zhengyang, I needed to distinguish requested settings from resolved parameters. Automatic selection can make them differ, while failures may never resolve them. I therefore preserved requests, outcomes and errors without inventing successful results.
 
 Exploring overlapping writes showed that nonblocking locking could reject a second writer. Holding a lock throughout reading, appending and replacing the CSV protects the complete operation. Atomic replacement protects the file write; locking protects the read-modify-write sequence.
 

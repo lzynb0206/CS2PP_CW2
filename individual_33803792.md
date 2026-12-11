@@ -15,9 +15,9 @@
 
 I primarily developed specification parameters, capacity calculations and selection logic. Extending V1-L changed ECC allocation, alignment patterns and remainder bits as well as matrix size. Centralising parameters in an immutable object gave the modules a shared definition.
 
-Exploring capacity exposed the twelve bits occupied by mode and length. Available data codewords therefore cannot all hold user text.
+While developing selection and capacity handling with Lu Zhengyang, I accounted for the twelve bits occupied by mode and length. Available data codewords therefore cannot all hold user text.
 
-Automatic selection chooses the smallest fitting version and lowest fitting ECC; manual restrictions remain fixed. An 18-byte input selects V2-L automatically but fails under explicit V1-L settings. Lu Zhengyang also contributed to the selection and capacity logic as we connected these definitions to decoding.
+Automatic selection chooses the smallest fitting version and lowest fitting ECC; manual restrictions remain fixed. An 18-byte input selects V2-L automatically but fails under explicit V1-L settings.
 
 ## iii. Integration
 
